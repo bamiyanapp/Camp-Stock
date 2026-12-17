@@ -155,7 +155,7 @@ export default function ItemsPage() {
       </label>
 
       {loading ? (
-        <p>読み込み中...</p>
+        <p role="status">読み込み中...</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {visibleItems.map((item) =>
@@ -166,6 +166,7 @@ export default function ItemsPage() {
                   className="flex flex-col gap-2"
                 >
                   <ItemFormFields
+                    labelPrefix="編集する"
                     emoji={editEmoji}
                     onEmojiChange={setEditEmoji}
                     name={editName}
@@ -214,6 +215,7 @@ export default function ItemsPage() {
                   <button
                     type="button"
                     className="btn btn-sm btn-ghost"
+                    aria-label={`${item.name}を編集`}
                     onClick={() => startEdit(item)}
                   >
                     編集
@@ -221,6 +223,7 @@ export default function ItemsPage() {
                   <button
                     type="button"
                     className="btn btn-sm btn-ghost"
+                    aria-label={`${item.name}を削除`}
                     onClick={() => handleDelete(item.itemId)}
                   >
                     削除

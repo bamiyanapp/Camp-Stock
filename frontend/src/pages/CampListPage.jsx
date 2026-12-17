@@ -82,6 +82,7 @@ export default function CampListPage() {
         <input
           className="input input-bordered"
           placeholder="キャンプ名"
+          aria-label="キャンプ名"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -89,11 +90,13 @@ export default function CampListPage() {
         <input
           className="input input-bordered"
           type="date"
+          aria-label="開催日"
           value={date}
           onChange={(e) => setDate(e.target.value)}
         />
         <select
           className="select select-bordered"
+          aria-label="移動手段"
           value={vehicleType}
           onChange={(e) => setVehicleType(e.target.value)}
         >
@@ -106,7 +109,7 @@ export default function CampListPage() {
       </form>
 
       {loading ? (
-        <p>読み込み中...</p>
+        <p role="status">読み込み中...</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {camps.map((camp) =>
@@ -118,6 +121,7 @@ export default function CampListPage() {
                 >
                   <input
                     className="input input-bordered"
+                    aria-label="編集するキャンプ名"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     required
@@ -125,11 +129,13 @@ export default function CampListPage() {
                   <input
                     className="input input-bordered"
                     type="date"
+                    aria-label="編集する開催日"
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
                   />
                   <select
                     className="select select-bordered"
+                    aria-label="編集する移動手段"
                     value={editVehicleType}
                     onChange={(e) => setEditVehicleType(e.target.value)}
                   >
@@ -160,6 +166,7 @@ export default function CampListPage() {
                     <button
                       type="button"
                       className="btn btn-sm btn-ghost"
+                      aria-label={`${camp.name}を編集`}
                       onClick={() => startEdit(camp)}
                     >
                       編集
@@ -167,6 +174,7 @@ export default function CampListPage() {
                     <button
                       type="button"
                       className="btn btn-sm btn-ghost"
+                      aria-label={`${camp.name}を削除`}
                       onClick={() => handleDelete(camp.campId)}
                     >
                       削除

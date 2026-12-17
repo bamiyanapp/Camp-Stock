@@ -35,6 +35,14 @@ describe("CampListPage", () => {
     expect(await screen.findByText("夏キャンプ（車）")).toBeInTheDocument();
   });
 
+  it("作成フォームの入力欄にラベルが付いている（issue #580）", async () => {
+    renderPage();
+    await screen.findByText("夏キャンプ（車）");
+    expect(screen.getByLabelText("キャンプ名")).toBeInTheDocument();
+    expect(screen.getByLabelText("開催日")).toBeInTheDocument();
+    expect(screen.getByLabelText("移動手段")).toBeInTheDocument();
+  });
+
   it("フォーム送信でキャンプを作成し、一覧を再取得する", async () => {
     const user = userEvent.setup();
     api.createCamp.mockResolvedValue({ campId: "2", name: "冬キャンプ" });
@@ -58,7 +66,7 @@ describe("CampListPage", () => {
     renderPage();
     await screen.findByText("夏キャンプ（車）");
 
-    await user.click(screen.getByRole("button", { name: "削除" }));
+    await user.click(screen.getByRole("button", { name: "夏キャンプを削除" }));
 
     await waitFor(() => {
       expect(api.deleteCamp).toHaveBeenCalledWith("1");
@@ -72,7 +80,7 @@ describe("CampListPage", () => {
     await screen.findByText("夏キャンプ（車）");
 
     const campRow = screen.getByText("夏キャンプ（車）").closest("li");
-    await user.click(within(campRow).getByRole("button", { name: "編集" }));
+    await user.click(within(campRow).getByRole("button", { name: "夏キャンプを編集" }));
 
     const nameInput = screen.getByDisplayValue("夏キャンプ");
     await user.clear(nameInput);

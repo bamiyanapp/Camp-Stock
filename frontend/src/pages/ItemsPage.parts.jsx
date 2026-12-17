@@ -66,11 +66,12 @@ export function DefaultUsedSummary({ item }) {
   return <p className="text-xs opacity-60">既定: {parts.join(" / ")}</p>;
 }
 
-export function CategorySelect({ uniqueCategories, selection, onSelectionChange, newCategory, onNewCategoryChange }) {
+export function CategorySelect({ uniqueCategories, selection, onSelectionChange, newCategory, onNewCategoryChange, labelPrefix = "" }) {
   return (
     <>
       <select
         className="select select-bordered"
+        aria-label={`${labelPrefix}ジャンル`}
         value={selection}
         onChange={(e) => onSelectionChange(e.target.value)}
       >
@@ -85,6 +86,7 @@ export function CategorySelect({ uniqueCategories, selection, onSelectionChange,
         <input
           className="input input-bordered"
           placeholder="ジャンル（例: 調理、住、衣類）"
+          aria-label={`${labelPrefix}新しいジャンル`}
           value={newCategory}
           onChange={(e) => onNewCategoryChange(e.target.value)}
           required
@@ -111,6 +113,7 @@ export function ItemFormFields({
   defaultUsedForBike,
   onChangeForCar,
   onChangeForBike,
+  labelPrefix = "",
 }) {
   return (
     <>
@@ -120,11 +123,12 @@ export function ItemFormFields({
           placeholder="絵文字"
           value={emoji}
           onChange={(e) => onEmojiChange(e.target.value)}
-          aria-label="絵文字"
+          aria-label={`${labelPrefix}絵文字`}
         />
         <input
           className="input input-bordered flex-1"
           placeholder="品名"
+          aria-label={`${labelPrefix}品名`}
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           required
@@ -136,9 +140,11 @@ export function ItemFormFields({
         onSelectionChange={onCategorySelectionChange}
         newCategory={newCategory}
         onNewCategoryChange={onNewCategoryChange}
+        labelPrefix={labelPrefix}
       />
       <select
         className="select select-bordered"
+        aria-label={`${labelPrefix}対象の移動手段`}
         value={vehicleType}
         onChange={(e) => onVehicleTypeChange(e.target.value)}
       >

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { createRouter } from "../src/router.js";
 
 describe("createRouter", () => {
@@ -150,5 +150,47 @@ describe("createRouter with authenticate", () => {
     expect(result.statusCode).toBe(200);
     expect(result.body.user).toBeNull();
     expect(result.body.headers).toEqual({ authorization: "Bearer google-id-token" });
+  });
+});
+
+describe("createRouter error handling (issue #571)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("statusCodeを持たない例外は500・固定文言を返し、console.errorへ記録する", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const router = createRouter([
+      {
+        method: "GET",
+        path: "/boom",
+        handler: async () => {
+          throw new Error("DynamoDB table camp-stock-items is unavailable");
+        },
+      },
+    ]);
+    const result = await router.handleRequest({ method: "GET", path: "/boom", body: {} });
+    expect(result).toEqual({ statusCode: 500, body: { message: "Internal Server Error" } });
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy.mock.calls[0][0]).toBe("[UnhandledError]");
+    expect(errorSpy.mock.calls[0][1]).toMatchObject({ method: "GET", path: "/boom" });
+  });
+
+  it("statusCode付きの4xxは元のmessageを返し、console.errorへ記録しない", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const router = createRouter([
+      {
+        method: "GET",
+        path: "/missing",
+        handler: async () => {
+          const error = new Error("camp not found");
+          error.statusCode = 404;
+          throw error;
+        },
+      },
+    ]);
+    const result = await router.handleRequest({ method: "GET", path: "/missing", body: {} });
+    expect(result).toEqual({ statusCode: 404, body: { message: "camp not found" } });
+    expect(errorSpy).not.toHaveBeenCalled();
   });
 });

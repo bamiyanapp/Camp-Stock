@@ -131,7 +131,7 @@ describe("ItemsPage", () => {
     render(<ItemsPage />);
     await screen.findByText("テント");
 
-    await user.click(screen.getAllByRole("button", { name: "削除" })[0]);
+    await user.click(screen.getByRole("button", { name: "テントを削除" }));
 
     await waitFor(() => {
       expect(api.deleteItem).toHaveBeenCalledWith("1");
@@ -145,7 +145,7 @@ describe("ItemsPage", () => {
     await screen.findByText("テント");
 
     const tentRow = screen.getByText("テント").closest("li");
-    await user.click(within(tentRow).getByRole("button", { name: "編集" }));
+    await user.click(within(tentRow).getByRole("button", { name: "テントを編集" }));
 
     const nameInput = screen.getByDisplayValue("テント");
     await user.clear(nameInput);
@@ -173,7 +173,7 @@ describe("ItemsPage", () => {
     await screen.findByText("テント");
 
     const tentRow = screen.getByText("テント").closest("li");
-    await user.click(within(tentRow).getByRole("button", { name: "編集" }));
+    await user.click(within(tentRow).getByRole("button", { name: "テントを編集" }));
 
     const editForm = screen.getByDisplayValue("テント").closest("form");
     const [categorySelect] = within(editForm).getAllByRole("combobox");
@@ -205,10 +205,10 @@ describe("ItemsPage", () => {
     await screen.findByText("テント");
 
     const tentRow = screen.getByText("テント").closest("li");
-    await user.click(within(tentRow).getByRole("button", { name: "編集" }));
+    await user.click(within(tentRow).getByRole("button", { name: "テントを編集" }));
 
     const editForm = screen.getByDisplayValue("テント").closest("form");
-    const emojiInput = within(editForm).getByLabelText("絵文字");
+    const emojiInput = within(editForm).getByLabelText("編集する絵文字");
     expect(emojiInput).toHaveValue("⛺");
     await user.clear(emojiInput);
     await user.type(emojiInput, "🏕️");
@@ -326,7 +326,7 @@ describe("ItemsPage", () => {
       await screen.findByText("テント");
 
       const tentRow = screen.getByText("テント").closest("li");
-      await user.click(within(tentRow).getByRole("button", { name: "編集" }));
+      await user.click(within(tentRow).getByRole("button", { name: "テントを編集" }));
 
       const editForm = screen.getByDisplayValue("テント").closest("form");
       const carCheckbox = within(editForm).getByLabelText("車で持っていく（既定）");
