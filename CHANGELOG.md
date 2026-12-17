@@ -1,3 +1,10 @@
+## [1.42.4](https://github.com/bamiyanapp/Camp-Stock/compare/v1.42.3...v1.42.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* エラー可視化とアクセシビリティ改善をまとめる ([#656](https://github.com/bamiyanapp/Camp-Stock/issues/656)) ([8d7310d](https://github.com/bamiyanapp/Camp-Stock/commit/8d7310d7dbf1777ab227bde1e6afdf1af350e7e0)), closes [#571](https://github.com/bamiyanapp/Camp-Stock/issues/571) [#580](https://github.com/bamiyanapp/Camp-Stock/issues/580)
+
 ## [1.42.3](https://github.com/bamiyanapp/Camp-Stock/compare/v1.42.2...v1.42.3) (2026-12-17)
 
 
