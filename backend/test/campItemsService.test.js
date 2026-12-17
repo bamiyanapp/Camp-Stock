@@ -290,6 +290,15 @@ describe("campItemsService", () => {
       ).rejects.toMatchObject({ statusCode: 403 });
     });
 
+    it("メンバーでないユーザーを担当者に指定するとValidationErrorを投げる（#565）", async () => {
+      await service.setUsed("camp-1", "item-car", true, "user-1");
+      await expect(
+        service.setAssignee("camp-1", "item-car", "user-unknown", "user-1")
+      ).rejects.toMatchObject({ statusCode: 400 });
+      const list = await service.listForCamp("camp-1", "user-1");
+      expect(list.find((r) => r.itemId === "item-car").assignedUserId).toBeNull();
+    });
+
     it("積み込み状態は担当者の変更で保持される", async () => {
       await service.setUsed("camp-1", "item-car", true, "user-1");
       await service.setPacked("camp-1", "item-car", true, "user-1");

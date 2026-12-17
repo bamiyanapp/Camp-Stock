@@ -1,6 +1,6 @@
 import { matchesVehicle } from "../domain/vehicleType.js";
-import { NotFoundError } from "../lib/errors.js";
-import { assertCampMember } from "./campAuthorization.js";
+import { NotFoundError, ValidationError } from "../lib/errors.js";
+import { assertCampMember, isCampMember } from "./campAuthorization.js";
 
 // キャンプの移動手段（car/bike）に応じて、持ち物マスタのどちらの「既定で
 // 持っていくか」フィールドを見る・更新するかを決める（issue #221）。
@@ -163,13 +163,22 @@ export function createCampItemsService({
 
     // 持ち物ごとの担当者（誰が持ってくるか）を設定・解除する。「今回使う」に
     // 選択されている（CampItemsレコードが存在する）持ち物のみ対象。
-    // nullを渡すと未割り当てに戻す。
+    // nullを渡すと未割り当てに戻す。割り当て先は、そのキャンプの所有者か
+    // 参加者でなければならない（issue #565。任意の文字列を担当者にしない）。
     async setAssignee(campId, itemId, assignedUserId, userId) {
       const camp = await campsRepository.get(campId);
       if (!camp) {
         throw new NotFoundError(`camp not found: ${campId}`);
       }
       await assertCampMember(camp, userId, campMembersRepository);
+      if (
+        assignedUserId &&
+        !(await isCampMember(camp, assignedUserId, campMembersRepository))
+      ) {
+        throw new ValidationError(
+          `assigned user is not a member of this camp: ${assignedUserId}`
+        );
+      }
       const existing = await campItemsRepository.get(campId, itemId);
       if (!existing) {
         throw new NotFoundError(
