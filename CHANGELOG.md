@@ -1,3 +1,10 @@
+## [1.42.3](https://github.com/bamiyanapp/Camp-Stock/compare/v1.42.2...v1.42.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **backend:** 担当者がキャンプメンバーか検証し、Renovate共有プリセットへ移行する ([#652](https://github.com/bamiyanapp/Camp-Stock/issues/652)) ([66ed3f9](https://github.com/bamiyanapp/Camp-Stock/commit/66ed3f93d844787eb45d59500f4db6481f62b9a2)), closes [#565](https://github.com/bamiyanapp/Camp-Stock/issues/565) [#589](https://github.com/bamiyanapp/Camp-Stock/issues/589)
+
 ## [1.42.2](https://github.com/bamiyanapp/Camp-Stock/compare/v1.42.1...v1.42.2) (2026-11-27)
 
 
