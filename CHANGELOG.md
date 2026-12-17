@@ -1,3 +1,10 @@
+## [1.42.5](https://github.com/bamiyanapp/Camp-Stock/compare/v1.42.4...v1.42.5) (2026-12-17)
+
+
+### Bug Fixes
+
+* 入力検証とREADME追随をまとめる ([#658](https://github.com/bamiyanapp/Camp-Stock/issues/658)) ([180b833](https://github.com/bamiyanapp/Camp-Stock/commit/180b833b19f2a262038520821a18f675e0215e42)), closes [#577](https://github.com/bamiyanapp/Camp-Stock/issues/577) [#581](https://github.com/bamiyanapp/Camp-Stock/issues/581)
+
 ## [1.42.4](https://github.com/bamiyanapp/Camp-Stock/compare/v1.42.3...v1.42.4) (2026-12-17)
 
 
