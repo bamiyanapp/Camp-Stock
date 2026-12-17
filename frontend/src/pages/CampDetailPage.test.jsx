@@ -332,6 +332,8 @@ describe("CampDetailPage", () => {
       await screen.findByText("夏キャンプ（車）");
 
       await user.click(screen.getByRole("button", { name: "再発行" }));
+      expect(api.regenerateCampInviteToken).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "再発行する" }));
 
       await waitFor(() => {
         expect(api.regenerateCampInviteToken).toHaveBeenCalledWith("camp-1");

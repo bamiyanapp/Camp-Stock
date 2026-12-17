@@ -67,10 +67,25 @@ describe("CampListPage", () => {
     await screen.findByText("夏キャンプ（車）");
 
     await user.click(screen.getByRole("button", { name: "夏キャンプを削除" }));
+    // 確認ダイアログで確定するまで削除しない（issue #566）
+    expect(api.deleteCamp).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "削除する" }));
 
     await waitFor(() => {
       expect(api.deleteCamp).toHaveBeenCalledWith("1");
     });
+  });
+
+  it("削除の確認でキャンセルすると削除しない", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("夏キャンプ（車）");
+
+    await user.click(screen.getByRole("button", { name: "夏キャンプを削除" }));
+    await user.click(screen.getByRole("button", { name: "キャンセル" }));
+
+    expect(api.deleteCamp).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("編集ボタンでフォームに切り替わり、保存でupdateCampを呼ぶ", async () => {

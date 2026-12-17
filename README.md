@@ -76,9 +76,12 @@ Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケ
 ## ローカル開発
 
 ```sh
-cd frontend && npm install && npm run lint && npm test && npm run build
-cd backend && npm install && npm run lint && npm test
+cd frontend && npm install
+cd ../backend && npm install
+cd .. && npm run preflight
 ```
+
+`npm run preflight` は、backend・frontendのlintとテスト、frontendのbuildを順に実行し、失敗で止まる（#662観点13）。E2Eテストは含まない。
 
 ### E2Eテスト
 

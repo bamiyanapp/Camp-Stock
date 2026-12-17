@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 import sonarjs from "eslint-plugin-sonarjs";
 
 export default [
@@ -39,12 +40,16 @@ export default [
       },
     },
     plugins: {
+      "jsx-a11y": jsxA11y,
       sonarjs,
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
     },
     rules: {
       ...js.configs.recommended.rules,
+      // アクセシビリティの静的検査（#662観点17）。実体の不備は#580で直し、
+      // 再発防止としてrecommendedを有効化する
+      ...jsxA11y.flatConfigs.recommended.rules,
       ...sonarjs.configs.recommended.rules,
       // eslint-plugin-react-hooksのrecommendedは、rules-of-hooks/exhaustive-deps以外に
       // React Compiler対応を前提にした新しいルール（set-state-in-effect等）を多数含み、

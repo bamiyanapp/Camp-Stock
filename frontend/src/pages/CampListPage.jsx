@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client.js";
 import { toUserMessage } from "../api/errorMessages.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
 
 const VEHICLE_LABELS = { car: "車", bike: "バイク" };
 
@@ -17,6 +18,7 @@ export default function CampListPage() {
   const [editName, setEditName] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editVehicleType, setEditVehicleType] = useState("car");
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   function reload() {
     setError(null);
@@ -43,7 +45,9 @@ export default function CampListPage() {
     }
   }
 
-  async function handleDelete(campId) {
+  async function handleDelete() {
+    const campId = deleteTarget.campId;
+    setDeleteTarget(null);
     setError(null);
     try {
       await api.deleteCamp(campId);
@@ -183,7 +187,7 @@ export default function CampListPage() {
                       type="button"
                       className="btn btn-sm btn-ghost"
                       aria-label={`${camp.name}を削除`}
-                      onClick={() => handleDelete(camp.campId)}
+                      onClick={() => setDeleteTarget(camp)}
                     >
                       削除
                     </button>
@@ -195,6 +199,18 @@ export default function CampListPage() {
           )}
         </ul>
       )}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="キャンプを削除しますか"
+        message={
+          deleteTarget
+            ? `「${deleteTarget.name}」を削除します。参加者・積み込み状態も含め、元に戻せません。`
+            : ""
+        }
+        confirmLabel="削除する"
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
