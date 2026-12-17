@@ -519,3 +519,87 @@ describe("POST /report-client-error", () => {
     expect(result.statusCode).toBe(400);
   });
 });
+
+describe("入力検証（issue #577）", () => {
+  async function setupCampWithPackedItem() {
+    const router = createRouter(setupRoutes());
+    const item = await router.handleRequest({
+      method: "POST",
+      path: "/items",
+      body: { name: "テント", category: "住", vehicleType: "car" },
+    });
+    const camp = await router.handleRequest({
+      method: "POST",
+      path: "/camps",
+      body: { name: "夏キャンプ", vehicleType: "car" },
+    });
+    await router.handleRequest({
+      method: "PUT",
+      path: `/camps/${camp.body.campId}/items/${item.body.itemId}`,
+      body: { packed: true },
+    });
+    return { router, campId: camp.body.campId, itemId: item.body.itemId };
+  }
+
+  it.each([
+    ["空のボディ", {}],
+    ["packedが文字列", { packed: "yes" }],
+    ["usedとpackedの両方", { used: true, packed: true }],
+    ["assignedUserIdが数値", { assignedUserId: 42 }],
+  ])(
+    "PUT .../items/{itemId} に%sを送ると400になり、積み込み状態が変わらない",
+    async (_label, body) => {
+      const { router, campId, itemId } = await setupCampWithPackedItem();
+      const result = await router.handleRequest({
+        method: "PUT",
+        path: `/camps/${campId}/items/${itemId}`,
+        body,
+      });
+      expect(result.statusCode).toBe(400);
+      const candidates = await router.handleRequest({
+        method: "GET",
+        path: `/camps/${campId}/items`,
+        body: {},
+      });
+      expect(candidates.body[0].packed).toBe(true);
+    }
+  );
+
+  it.each([
+    ["null", null],
+    ["配列", []],
+    ["文字列", "text"],
+  ])("ボディが%sの場合は500でなく400を返す", async (_label, body) => {
+    const router = createRouter(setupRoutes());
+    const result = await router.handleRequest({
+      method: "POST",
+      path: "/items",
+      body,
+    });
+    expect(result.statusCode).toBe(400);
+  });
+
+  it("上限を超える品名・実在しない開催日・文字列でない招待トークンは400を返す", async () => {
+    const router = createRouter(setupRoutes());
+    const longName = await router.handleRequest({
+      method: "POST",
+      path: "/items",
+      body: { name: "あ".repeat(101), category: "住", vehicleType: "car" },
+    });
+    expect(longName.statusCode).toBe(400);
+
+    const badDate = await router.handleRequest({
+      method: "POST",
+      path: "/camps",
+      body: { name: "夏キャンプ", date: "2026-02-30", vehicleType: "car" },
+    });
+    expect(badDate.statusCode).toBe(400);
+
+    const badToken = await router.handleRequest({
+      method: "POST",
+      path: "/camps/join",
+      body: { inviteToken: 42 },
+    });
+    expect(badToken.statusCode).toBe(400);
+  });
+});

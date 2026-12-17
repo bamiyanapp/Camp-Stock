@@ -1,5 +1,6 @@
 import { UnauthorizedError, ValidationError } from "../lib/errors.js";
 import { buildClientErrorLogPayload } from "../clientErrorReporting.js"; // symlink先
+import { requireString, requireBoolean } from "../lib/validation.js";
 
 export function buildRoutes({
   itemsService,
@@ -102,7 +103,10 @@ export function buildRoutes({
       path: "/camps/join",
       handler: async ({ body, user }) => ({
         statusCode: 200,
-        body: await campMembersService.join(body.inviteToken, user),
+        body: await campMembersService.join(
+          requireString(body.inviteToken, "inviteToken"),
+          user
+        ),
       }),
     },
     {
@@ -158,16 +162,29 @@ export function buildRoutes({
       method: "PUT",
       path: "/camps/{campId}/items/{itemId}",
       handler: async ({ params, body, user }) => {
-        if (typeof body.used === "boolean") {
+        // used・packed・assignedUserIdのちょうど1つだけを受け付ける。
+        // 空のボディや型違いを「積み込み解除」として成功させない（issue #577）。
+        const specified = ["used", "packed", "assignedUserId"].filter(
+          (field) => field in body
+        );
+        if (specified.length !== 1) {
+          throw new ValidationError(
+            "exactly one of used, packed, assignedUserId must be specified"
+          );
+        }
+        if (specified[0] === "used") {
           const result = await campItemsService.setUsed(
             params.campId,
             params.itemId,
-            body.used,
+            requireBoolean(body.used, "used"),
             user?.userId
           );
           return { statusCode: 200, body: result };
         }
-        if ("assignedUserId" in body) {
+        if (specified[0] === "assignedUserId") {
+          if (body.assignedUserId !== null && typeof body.assignedUserId !== "string") {
+            throw new ValidationError("assignedUserId must be a string or null");
+          }
           const result = await campItemsService.setAssignee(
             params.campId,
             params.itemId,
@@ -179,7 +196,7 @@ export function buildRoutes({
         const result = await campItemsService.setPacked(
           params.campId,
           params.itemId,
-          Boolean(body.packed),
+          requireBoolean(body.packed, "packed"),
           user?.userId
         );
         return { statusCode: 200, body: result };

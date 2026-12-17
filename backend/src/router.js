@@ -1,3 +1,5 @@
+import { requireObject } from "./lib/validation.js";
+
 function matchPath(pattern, path) {
   const patternSegments = pattern.split("/").filter(Boolean);
   const pathSegments = path.split("/").filter(Boolean);
@@ -47,9 +49,13 @@ export function createRouter(routes, { authenticate } = {}) {
         const params = matchPath(route.path, path);
         if (params) {
           try {
+            // ボディがオブジェクトでない（null・配列・文字列等）場合は、
+            // ハンドラ内の参照で500にならないよう入口で400にする（issue #577）。
+            // ボディ無し（undefined）は空オブジェクトとして扱う。
+            const requestBody = body === undefined ? {} : requireObject(body);
             const user =
               !route.skipAuth && authenticate ? await authenticate(headers || {}) : null;
-            return await route.handler({ params, body, query: query || {}, user, headers: headers || {} });
+            return await route.handler({ params, body: requestBody, query: query || {}, user, headers: headers || {} });
           } catch (error) {
             return errorResponse(error, method, path);
           }

@@ -83,6 +83,7 @@ export default function CampListPage() {
           className="input input-bordered"
           placeholder="キャンプ名"
           aria-label="キャンプ名"
+          maxLength={100}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -122,6 +123,7 @@ export default function CampListPage() {
                   <input
                     className="input input-bordered"
                     aria-label="編集するキャンプ名"
+                    maxLength={100}
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     required
