@@ -1,7 +1,7 @@
 {
   "name": "camp-stock",
   "private": true,
-  "version": "1.42.5",
+  "version": "1.43.0",
   "scripts": {
     "lint": "commitlint --last --verbose"
   },
