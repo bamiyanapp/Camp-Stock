@@ -13,12 +13,13 @@ const ROOT = path.join(__dirname, "..");
 
 // [表示名, コマンド, 引数, 実行ディレクトリ（ルートからの相対）]
 const STEPS = [
-  ["preflight自身のテスト", "node", ["--test", "scripts/preflight.test.js"], "."],
+  ["preflight自身のテスト", "node", ["--test", "scripts/preflight.test.js", "scripts/check-bundle-size.test.js"], "."],
   ["backendのlint", "npm", ["run", "lint"], "backend"],
   ["backendのテスト", "npm", ["test"], "backend"],
   ["frontendのlint", "npm", ["run", "lint"], "frontend"],
   ["frontendのテスト", "npm", ["test"], "frontend"],
   ["frontendのbuild", "npm", ["run", "build"], "frontend"],
+  ["バンドルサイズ検査", "node", ["scripts/check-bundle-size.js"], "."],
 ];
 
 function runSteps(steps, run = execFileSync) {

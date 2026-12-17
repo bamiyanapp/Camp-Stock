@@ -6,7 +6,7 @@ const { STEPS, runSteps } = require("./preflight.js");
 
 test("backend・frontendのlint・テスト・buildを順に含む（E2Eは含めない）", () => {
   const labels = STEPS.map(([label]) => label).join("\n");
-  for (const word of ["backendのlint", "backendのテスト", "frontendのlint", "frontendのテスト", "frontendのbuild"]) {
+  for (const word of ["backendのlint", "backendのテスト", "frontendのlint", "frontendのテスト", "frontendのbuild", "バンドルサイズ検査"]) {
     assert.match(labels, new RegExp(word));
   }
   assert.ok(STEPS.every(([, , args]) => !args.join(" ").includes("e2e")));
