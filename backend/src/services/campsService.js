@@ -1,18 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { ValidationError, NotFoundError } from "../lib/errors.js";
 import { assertCampOwner, assertCampMember } from "./campAuthorization.js";
+import { requireString, optionalDate } from "../lib/validation.js";
 
 export { assertCampOwner };
 
 const CAMP_VEHICLE_TYPES = ["car", "bike"];
 
-function validateInput({ name, vehicleType }) {
-  if (!name || typeof name !== "string" || !name.trim()) {
-    throw new ValidationError("name is required");
-  }
+// 上限はissue #577の表に従う（キャンプ名100文字、開催日は実在する日付）。
+function validateInput({ name, date, vehicleType }) {
+  const validated = {
+    name: requireString(name, "name", { max: 100 }),
+    date: optionalDate(date, "date"),
+  };
   if (!CAMP_VEHICLE_TYPES.includes(vehicleType)) {
     throw new ValidationError("vehicleType must be one of car, bike");
   }
+  return validated;
 }
 
 export function createCampsService(campsRepository, campMembersRepository) {
@@ -54,12 +58,11 @@ export function createCampsService(campsRepository, campMembersRepository) {
     },
 
     async create({ name, date, vehicleType }, ownerUserId, ownerProfile = {}) {
-      validateInput({ name, vehicleType });
+      const validated = validateInput({ name, date, vehicleType });
       const now = new Date().toISOString();
       const camp = {
         campId: randomUUID(),
-        name: name.trim(),
-        date: date || null,
+        ...validated,
         vehicleType,
         ownerUserId: ownerUserId || null,
         ownerName: ownerProfile.name || null,
@@ -81,11 +84,10 @@ export function createCampsService(campsRepository, campMembersRepository) {
         throw new NotFoundError(`camp not found: ${campId}`);
       }
       assertCampOwner(existing, ownerUserId);
-      validateInput({ name, vehicleType });
+      const validated = validateInput({ name, date, vehicleType });
       const updated = {
         ...existing,
-        name: name.trim(),
-        date: date || null,
+        ...validated,
         vehicleType,
         updatedAt: new Date().toISOString(),
       };

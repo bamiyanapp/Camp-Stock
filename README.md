@@ -20,7 +20,7 @@ infra/      AWS SAMテンプレート（DynamoDBテーブル・Lambda・API Gate
 
 ## 認証
 
-Googleアカウント（Google Identity Services）によるログインを必須とする。フロントエンドは`@react-oauth/google`でIDトークンを取得し、`Authorization: Bearer <IDトークン>`ヘッダーを付けてAPIを呼び出す。バックエンドは`GOOGLE_CLIENT_ID`環境変数を使ってIDトークンのaudienceを検証する（`backend/src/lib/googleAuth.js`）。
+Googleアカウント（Google Identity Services）によるログインを必須とする。フロントエンドは`@react-oauth/google`でIDトークンを取得する。IDトークンは初回ログイン時に`POST /auth/session`へ送る。バックエンドは`GOOGLE_CLIENT_ID`環境変数でaudienceを検証する（`backend/src/lib/googleAuth.js`）。検証に成功すると、自社発行のセッショントークン（JWT、有効期限30日）が返る。以後のAPI呼び出しは`Authorization: Bearer <セッショントークン>`ヘッダーで行う（`backend/src/lib/sessionToken.js`）。
 
 Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケーション）を発行する。承認済みのJavaScript生成元にフロントエンドのURL（CloudFrontドメインなど）を登録しておく必要がある。
 
@@ -42,11 +42,11 @@ Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケ
 
 `dev-standards`の`shared/ui/`（詳細は[`dev-standards/docs/shared-ui-components.md`](dev-standards/docs/shared-ui-components.md)）を使っている。`sync-manifest.local.json`経由でsymlink導入している。
 
-- `ShareButton`（`frontend/src/components/ShareButton.jsx`）: キャンプ詳細画面の招待リンクをQRコードで表示・URLをワンタップコピーできるボタン。スマートフォンオンリーの利用環境で、招待リンクをその場で見せてQRコードを読み取ってもらう共有導線として使う。`qrcode.react`に依存するため、`frontend/vite.config.js`の`resolve.preserveSymlinks: true`が前提
+- `ShareButton`（`frontend/src/components/ShareButton.jsx`）: キャンプ詳細画面の招待リンクをQRコードで表示・URLをワンタップコピーできるボタン。スマートフォンオンリーの利用環境で、招待リンクをその場で見せてQRコードを読み取ってもらう共有導線として使う。`qrcode.react`に依存するため、`frontend/vite.config.js`の`resolve.preserveSymlinks: true`が前提。なお、このファイルだけはsymlinkではなく実ファイルである。共有元はBootstrap前提のクラスを使うが、本アプリはTailwind CSS + daisyUIのため、daisyUI用のクラスへ書き換えた実ファイルを持っている（issue #582）
 
 ## データモデル
 
-- **持ち物マスタ（Items）**: 持ち物そのものの情報。車/バイクいずれで使えるかを持つ。認証済みユーザーであれば誰でも参照・編集できる共有データ。フィールド: `itemId` / `name` / `emoji`（一覧表示用の絵文字アイコン、任意） / `category` / `vehicleType`（`car` | `bike` | `both`）。ほかに`storageLocation` / `createdBy` / `updatedBy`（作成者・最終更新者のGoogleアカウントID）を持つ
+- **持ち物マスタ（Items）**: 持ち物そのものの情報。車/バイクいずれで使えるかを持つ。認証済みユーザーであれば誰でも参照・編集できる共有データ。フィールド: `itemId` / `name` / `emoji`（一覧表示用の絵文字アイコン、任意） / `category` / `vehicleType`（`car` | `bike` | `both`）。ほかに`storageLocation`（保管場所）と`notes`（メモ）を持つ。`defaultUsedForCar` / `defaultUsedForBike`は、移動手段ごとの「今回使う」既定値である。`createdBy` / `updatedBy`は作成者・最終更新者のGoogleアカウントIDである
 - **キャンプ（Camps）**: 個々のキャンプ。移動手段を1つ選ぶ。参照・持ち物の操作は所有者・参加者（後述のCampMembers）双方に許可し、キャンプ設定の編集・削除・招待リンクの再発行は所有者のみ許可する（それ以外は403）。フィールド: `campId` / `name` / `date` / `vehicleType`（`car` | `bike`）/ `ownerUserId`（作成者のGoogleアカウントID）。ほかに`ownerName` / `ownerEmail` / `ownerPicture`（作成者の表示用プロフィール） / `inviteToken`（招待リンクのトークン）を持つ
 - **キャンプの参加者（CampMembers）**: `campId` + `userId` をキーに、招待リンク経由でキャンプに参加したユーザー（所有者以外）を保持する。`name` / `email` / `picture`は参加時点のGoogleアカウントのプロフィールを保持する（別途Usersテーブルは持たない設計のため、その後の変更は反映されない）
 - **キャンプごとの持ち物状態（CampItems）**: `campId` + `itemId` をキーに、そのキャンプで「今回使う」と選択された持ち物の積み込み状態（`packed`）と担当者を保持する。担当者（`assignedUserId`、任意）はCampMembersの`userId`または所有者の`ownerUserId`を指す。レコードが存在すること自体が「使用中」を表す。担当者は「今回使う」状態の持ち物のみ設定でき、未割り当てには`null`を指定する
@@ -55,12 +55,14 @@ Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケ
 
 | メソッド | パス | 説明 |
 |---|---|---|
+| POST | `/auth/session` | Google IDトークンを検証し、セッショントークンを発行する（認証不要） |
+| POST | `/report-client-error` | フロントエンドの未捕捉例外を受け取り、ログへ残す（認証不要） |
 | GET | `/items` | 持ち物マスタ一覧 |
 | POST | `/items` | 持ち物マスタ作成 |
 | PUT | `/items/{itemId}` | 持ち物マスタ更新 |
 | DELETE | `/items/{itemId}` | 持ち物マスタ削除 |
 | GET | `/camps` | キャンプ一覧 |
-| POST | `/camps` | キャンプ作成。移動手段が対応する持ち物マスタ全件を自動的に「今回使う」状態にする |
+| POST | `/camps` | キャンプ作成。移動手段が対応し、かつ既定で持っていく設定（`defaultUsedForCar` / `defaultUsedForBike`）がオフでない持ち物マスタを自動的に「今回使う」状態にする |
 | GET | `/camps/{campId}` | キャンプ取得（所有者・参加者のみ、それ以外は403） |
 | PUT | `/camps/{campId}` | キャンプ更新（所有者のみ） |
 | DELETE | `/camps/{campId}` | キャンプ削除（所有者のみ） |
@@ -117,24 +119,29 @@ ITEMS_TABLE_NAME=camp-stock-items node seed/seed-items.js
 | `AWS_ACCESS_KEY_ID` | AWSデプロイ用IAMユーザーのアクセスキー |
 | `AWS_SECRET_ACCESS_KEY` | 同シークレットキー |
 | `GOOGLE_OAUTH_CLIENT_ID` | Google OAuth 2.0クライアントID。バックエンド（Lambda環境変数`GOOGLE_CLIENT_ID`）とフロントエンド（ビルド時の`VITE_GOOGLE_CLIENT_ID`）の両方に使われる |
+| `SESSION_SECRET` | セッショントークン（JWT）の署名鍵。必須であり、32文字以上のランダムな文字列にする。未登録または短すぎる場合はCDの検証で失敗する |
+| `OPS_ALERT_LINE_CHANNEL_ACCESS_TOKEN` | （任意）運用監視のLINE通知用チャネルアクセストークン。未登録の間は通知がスキップされる |
+| `OPS_ALERT_LINE_USER_ID` | （任意）運用監視のLINE通知先ユーザーID。未登録の間は通知がスキップされる |
 | `BOT_TOKEN` | （任意）semantic-releaseのバージョン更新コミット・タグpush、GitHub Release作成用 |
 
 IAMユーザーには、CloudFormation・Lambda・API Gateway・DynamoDB・S3・CloudFront・IAM（Lambda実行ロール作成用）への権限が必要。リージョンは`.github/workflows/cd.yml`の`AWS_REGION`（既定: `ap-northeast-1`）で変更できる。
 
 ### 手動デプロイ（ローカル/デバッグ用）
 
-```sh
-cd infra
-sam build
-sam deploy --guided --parameter-overrides "GoogleClientId=<Google OAuthクライアントIDの値>"
-```
+手動デプロイの手順の正は`.github/workflows/cd.yml`である。ここへコマンドを写すと、CD側の変更に追随できず食い違う。そのため、必須パラメータと注意点だけを示す。
 
-`sam deploy`完了後、スタックの出力を使う。出力は`ApiEndpoint` / `FrontendBucketName` / `FrontendDistributionId` / `FrontendUrl`である。これを使ってフロントエンドをビルド・アップロードする。
+- SAMテンプレートの必須パラメータは`GoogleClientId`と`SessionSecret`である。`SessionSecret`には既定値が無いため、指定しないとデプロイが失敗する。`OpsAlertLineChannelAccessToken`と`OpsAlertLineUserId`は任意である
+- フロントエンドのアップロードでは、`index.html`・`sw.js`・`sw-config.js`を長期キャッシュの対象から除外し、`no-cache`で配置する。除外しないと、PWAが新しいバージョンへ更新されなくなる
+- スタックの出力は`ApiEndpoint` / `FrontendBucketName` / `FrontendDistributionId` / `FrontendUrl`である
 
-```sh
-cd frontend
-VITE_API_BASE_URL=<ApiEndpointの値> VITE_GOOGLE_CLIENT_ID=<Google OAuthクライアントIDの値> npm run build
-aws s3 sync dist s3://<FrontendBucketNameの値> --delete --cache-control "public, max-age=31536000, immutable" --exclude index.html
-aws s3 cp dist/index.html s3://<FrontendBucketNameの値>/index.html --cache-control "no-cache"
-aws cloudfront create-invalidation --distribution-id <FrontendDistributionIdの値> --paths "/*"
-```
+## 運用
+
+運用監視はCloudWatch AlarmからSNSを経由し、LINEへ通知する経路である（issue #497）。アラームは次の3種類である。
+
+- Lambda（ApiFunction）のエラー（5分間に1件以上）
+- Lambda（ApiFunction）のスロットリング（5分間に1件以上）
+- API Gatewayの5xx応答（5分間に1件以上）。Lambda自体は正常終了する想定外例外も、こちらで検知する
+
+LINE通知用のSecretsが未登録の間は、通知だけがスキップされる。対象は`OPS_ALERT_LINE_CHANNEL_ACCESS_TOKEN`と`OPS_ALERT_LINE_USER_ID`である。アラーム自体は作成・評価される。
+
+フロントエンドの未捕捉例外は、ErrorBoundaryが`POST /report-client-error`へ報告し、CloudWatch Logsへ残る（issue #498）。

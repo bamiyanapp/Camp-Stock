@@ -87,6 +87,7 @@ export function CategorySelect({ uniqueCategories, selection, onSelectionChange,
           className="input input-bordered"
           placeholder="ジャンル（例: 調理、住、衣類）"
           aria-label={`${labelPrefix}新しいジャンル`}
+          maxLength={50}
           value={newCategory}
           onChange={(e) => onNewCategoryChange(e.target.value)}
           required
@@ -122,6 +123,7 @@ export function ItemFormFields({
           className="input input-bordered w-16 text-center"
           placeholder="絵文字"
           value={emoji}
+          maxLength={16}
           onChange={(e) => onEmojiChange(e.target.value)}
           aria-label={`${labelPrefix}絵文字`}
         />
@@ -129,6 +131,7 @@ export function ItemFormFields({
           className="input input-bordered flex-1"
           placeholder="品名"
           aria-label={`${labelPrefix}品名`}
+          maxLength={100}
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           required
