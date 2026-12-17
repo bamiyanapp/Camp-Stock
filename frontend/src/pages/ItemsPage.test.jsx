@@ -132,6 +132,8 @@ describe("ItemsPage", () => {
     await screen.findByText("テント");
 
     await user.click(screen.getByRole("button", { name: "テントを削除" }));
+    expect(api.deleteItem).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "削除する" }));
 
     await waitFor(() => {
       expect(api.deleteItem).toHaveBeenCalledWith("1");

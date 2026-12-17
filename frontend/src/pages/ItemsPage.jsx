@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
 import { toUserMessage } from "../api/errorMessages.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import {
   VEHICLE_LABELS,
   FILTER_OPTIONS,
@@ -32,6 +33,7 @@ export default function ItemsPage() {
   const [editVehicleType, setEditVehicleType] = useState("both");
   const [editDefaultUsedForCar, setEditDefaultUsedForCar] = useState(true);
   const [editDefaultUsedForBike, setEditDefaultUsedForBike] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const uniqueCategories = useUniqueCategories(items);
   const category = categorySelection === NEW_CATEGORY_OPTION ? newCategory : categorySelection;
@@ -67,7 +69,9 @@ export default function ItemsPage() {
     }
   }
 
-  async function handleDelete(itemId) {
+  async function handleDelete() {
+    const itemId = deleteTarget.itemId;
+    setDeleteTarget(null);
     setError(null);
     try {
       await api.deleteItem(itemId);
@@ -230,7 +234,7 @@ export default function ItemsPage() {
                     type="button"
                     className="btn btn-sm btn-ghost"
                     aria-label={`${item.name}を削除`}
-                    onClick={() => handleDelete(item.itemId)}
+                    onClick={() => setDeleteTarget(item)}
                   >
                     削除
                   </button>
@@ -240,6 +244,18 @@ export default function ItemsPage() {
           )}
         </ul>
       )}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="持ち物を削除しますか"
+        message={
+          deleteTarget
+            ? `「${deleteTarget.name}」を持ち物マスタから削除します。元に戻せません。`
+            : ""
+        }
+        confirmLabel="削除する"
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

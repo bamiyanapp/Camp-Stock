@@ -6,6 +6,7 @@ import ErrorMessage from "../components/ErrorMessage.jsx";
 import { useAuth } from "../auth/useAuth.js";
 import ShareButton from "../components/ShareButton.jsx";
 import BackLink from "../components/BackLink.jsx";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
 
 const VEHICLE_LABELS = { car: "車", bike: "バイク" };
 const PACKED_FILTER_LABELS = { unpacked: "未済", packed: "積み込み済み" };
@@ -32,6 +33,7 @@ export default function CampDetailPage() {
   // 積み込み作業中はまだ積んでいないものだけを見たいことが多いため、
   // 一覧はデフォルトで未済のみを表示し、タブで積み込み済みと切り替える。
   const [packedFilter, setPackedFilter] = useState("unpacked");
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
 
   function reload() {
     setError(null);
@@ -68,6 +70,7 @@ export default function CampDetailPage() {
 
   async function handleRegenerateInvite() {
     setError(null);
+    setConfirmRegenerate(false);
     try {
       const updated = await api.regenerateCampInviteToken(campId);
       setCamp(updated);
@@ -145,7 +148,7 @@ export default function CampDetailPage() {
               <button
                 type="button"
                 className="btn btn-sm btn-ghost"
-                onClick={handleRegenerateInvite}
+                onClick={() => setConfirmRegenerate(true)}
               >
                 再発行
               </button>
@@ -230,6 +233,14 @@ export default function CampDetailPage() {
           )}
         </>
       )}
+      <ConfirmDialog
+        open={confirmRegenerate}
+        title="招待リンクを再発行しますか"
+        message="再発行すると、現在の招待リンクはすぐに使えなくなります。共有済みの相手には新しいリンクを送り直してください。"
+        confirmLabel="再発行する"
+        onConfirm={handleRegenerateInvite}
+        onCancel={() => setConfirmRegenerate(false)}
+      />
     </div>
   );
 }

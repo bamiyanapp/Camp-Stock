@@ -3,7 +3,8 @@
   "private": true,
   "version": "1.43.0",
   "scripts": {
-    "lint": "commitlint --last --verbose"
+    "lint": "commitlint --last --verbose",
+    "preflight": "node scripts/preflight.js"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.0.0",
