@@ -17,6 +17,19 @@ function matchPath(pattern, path) {
   return params;
 }
 
+// 想定外の例外（5xx）は内部情報（テーブル名・ARN等）を含み得るため、本文へは
+// 固定文言だけを返し、詳細はログにのみ残す（issue #571）。Lambda自体は正常終了
+// するため、検知はAPI Gatewayの5xxアラーム側で行う。4xxは利用者起因のため
+// 元のmessageを返し、ログへは出さない。
+function errorResponse(error, method, path) {
+  const statusCode = error.statusCode || 500;
+  if (statusCode >= 500) {
+    console.error("[UnhandledError]", { method, path, error });
+    return { statusCode, body: { message: "Internal Server Error" } };
+  }
+  return { statusCode, body: { message: error.message } };
+}
+
 // routes: [{ method: "GET", path: "/camps/{campId}", skipAuth: false, handler: async ({ params, body, query, user, headers }) => ({ statusCode, body }) }]
 // serviceが投げるエラー（ValidationError/NotFoundError/UnauthorizedError/ForbiddenError、いずれも
 // statusCodeを持つ）をここでHTTPレスポンスへ変換する。想定外のエラーは500として扱う。
@@ -38,8 +51,7 @@ export function createRouter(routes, { authenticate } = {}) {
               !route.skipAuth && authenticate ? await authenticate(headers || {}) : null;
             return await route.handler({ params, body, query: query || {}, user, headers: headers || {} });
           } catch (error) {
-            const statusCode = error.statusCode || 500;
-            return { statusCode, body: { message: error.message } };
+            return errorResponse(error, method, path);
           }
         }
       }

@@ -71,7 +71,7 @@ export default function CampItemSelectionPage() {
   }
 
   if (loading) {
-    return <p>読み込み中...</p>;
+    return <p role="status">読み込み中...</p>;
   }
   if (!camp) {
     return error ? <p className="text-error">{error}</p> : null;

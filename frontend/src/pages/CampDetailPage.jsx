@@ -72,7 +72,7 @@ export default function CampDetailPage() {
   }
 
   if (loading) {
-    return <p>読み込み中...</p>;
+    return <p role="status">読み込み中...</p>;
   }
   if (!camp) {
     return error ? <p className="text-error">{error}</p> : null;
@@ -171,6 +171,7 @@ export default function CampDetailPage() {
                 key={value}
                 type="button"
                 role="tab"
+                aria-selected={packedFilter === value}
                 className={`tab ${packedFilter === value ? "tab-active" : ""}`}
                 onClick={() => setPackedFilter(value)}
               >

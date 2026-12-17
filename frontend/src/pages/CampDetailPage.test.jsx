@@ -228,8 +228,13 @@ describe("CampDetailPage", () => {
       renderPage();
       await screen.findByText("テント");
 
+      expect(screen.getByRole("tab", { name: "未済" })).toHaveAttribute("aria-selected", "true");
       await user.click(screen.getByRole("tab", { name: "積み込み済み" }));
 
+      expect(screen.getByRole("tab", { name: "積み込み済み" })).toHaveAttribute(
+        "aria-selected",
+        "true"
+      );
       expect(screen.getByText("さいふ")).toBeInTheDocument();
       expect(screen.queryByText("テント")).not.toBeInTheDocument();
     });

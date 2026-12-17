@@ -201,6 +201,30 @@ Resources:
       OKActions:
         - !Ref OpsAlertTopic
 
+
+  # router.jsは想定外の例外を捕捉して500を返すため、LambdaのErrorsメトリクスには
+  # 現れない。API Gateway側の5xxで検知する（issue #571）。
+  ApiGateway5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: camp-stock-api-gateway-5xx
+      AlarmDescription: API Gatewayが5分間に1件以上の5xxを返した場合に発報する
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref HttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OpsAlertTopic
+      OKActions:
+        - !Ref OpsAlertTopic
+
   OpsAlertFunction:
     Type: AWS::Serverless::Function
     Properties:

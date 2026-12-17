@@ -61,6 +61,7 @@ describe("App", () => {
   it("キャンプ一覧・持ち物マスタへのナビゲーションを表示する", () => {
     setSessionCookie(fakeIdToken({ name: "Test User", email: "test@example.com" }));
     render(<App />);
+    expect(screen.getByRole("navigation", { name: "メインメニュー" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "キャンプ一覧" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "持ち物マスタ" })).toBeInTheDocument();
   });
@@ -112,6 +113,10 @@ describe("App", () => {
     setSessionCookie(fakeIdToken({ name: "Test User", email: "test@example.com" }));
     render(<App />);
     expect(screen.queryByRole("button", { name: "ログアウト" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "アカウントメニュー" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
   });
 
   it("アカウントアイコンをタップするとログアウトボタンが現れる", () => {

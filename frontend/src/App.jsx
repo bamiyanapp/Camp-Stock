@@ -17,14 +17,14 @@ import formatBuildTime from "./components/formatBuildTime.js";
 function Navigation() {
   const linkClass = ({ isActive }) => `tab ${isActive ? "tab-active" : ""}`;
   return (
-    <div role="tablist" className="tabs tabs-boxed mb-6">
+    <nav aria-label="メインメニュー" className="tabs tabs-boxed mb-6">
       <NavLink to="/" end className={linkClass}>
         キャンプ一覧
       </NavLink>
       <NavLink to="/items" className={linkClass}>
         持ち物マスタ
       </NavLink>
-    </div>
+    </nav>
   );
 }
 
@@ -57,6 +57,7 @@ function AccountMenu({ user, onLogout }) {
         type="button"
         className="btn btn-ghost btn-sm px-2"
         aria-label="アカウントメニュー"
+        aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
       >
         <AccountBadge user={user} />
