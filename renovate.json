@@ -1,9 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "git-submodules": {
-    "enabled": true
-  },
+  "description": "dev-standardsの共有プリセット（default.json。minimumReleaseAge・lockFileMaintenance・rebaseWhen・semanticCommits・stylelintのグループ化・git-submodules）を継承する（issue #589）。プリセットはdev-standardsの既定ブランチの最新を読むため、dev-standards側の変更は即時に反映される。ここにはCamp-Stock固有の設定（self_refの検知・dev-standardsの束ね・semantic-releaseの保留）だけを書く",
+  "extends": ["github>bamiyanapp/dev-standards"],
   "customManagers": [
     {
       "customType": "regex",
