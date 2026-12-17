@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api/client.js";
+import { toUserMessage } from "../api/errorMessages.js";
+import ErrorMessage from "../components/ErrorMessage.jsx";
 import BackLink from "../components/BackLink.jsx";
 
 function groupByCategory(items) {
@@ -23,6 +25,7 @@ export default function CampItemSelectionPage() {
   const [error, setError] = useState(null);
 
   function reload() {
+    setError(null);
     setLoading(true);
     Promise.all([api.getCamp(campId), api.listCampItems(campId), api.listCampMembers(campId)])
       .then(([campResult, itemsResult, membersResult]) => {
@@ -30,7 +33,7 @@ export default function CampItemSelectionPage() {
         setItems(itemsResult);
         setMembers(membersResult);
       })
-      .catch((err) => setError(err.message))
+      .catch((err) => setError(toUserMessage(err)))
       .finally(() => setLoading(false));
   }
 
@@ -40,13 +43,14 @@ export default function CampItemSelectionPage() {
   // 挟んで画面全体がちらつくため、対象アイテムのみを楽観的に更新する。
   // APIリクエストが失敗した場合のみ、その項目を元の状態に戻す。
   async function handleToggleUsed(itemId, used) {
+    setError(null);
     setItems((prevItems) =>
       prevItems.map((item) => (item.itemId === itemId ? { ...item, used } : item))
     );
     try {
       await api.setCampItemUsed(campId, itemId, used);
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
       setItems((prevItems) =>
         prevItems.map((item) => (item.itemId === itemId ? { ...item, used: !used } : item))
       );
@@ -54,6 +58,7 @@ export default function CampItemSelectionPage() {
   }
 
   async function handleChangeAssignee(itemId, assignedUserId) {
+    setError(null);
     const previous = items.find((item) => item.itemId === itemId)?.assignedUserId ?? null;
     setItems((prevItems) =>
       prevItems.map((item) => (item.itemId === itemId ? { ...item, assignedUserId } : item))
@@ -61,7 +66,7 @@ export default function CampItemSelectionPage() {
     try {
       await api.setCampItemAssignee(campId, itemId, assignedUserId);
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
       setItems((prevItems) =>
         prevItems.map((item) =>
           item.itemId === itemId ? { ...item, assignedUserId: previous } : item
@@ -74,12 +79,12 @@ export default function CampItemSelectionPage() {
     return <p role="status">読み込み中...</p>;
   }
   if (!camp) {
-    return error ? <p className="text-error">{error}</p> : null;
+    return <ErrorMessage error={error} className="text-error" />;
   }
 
   return (
     <div>
-      {error && <p className="mb-4 text-error">{error}</p>}
+      <ErrorMessage error={error} />
       <BackLink to={`/camps/${campId}`}>← {camp.name}へ戻る</BackLink>
       <h2 className="mb-2 text-xl font-bold">今回使う持ち物を選ぶ</h2>
       <p className="mb-6 text-sm opacity-70">

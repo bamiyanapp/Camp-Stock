@@ -44,8 +44,12 @@ describe("api client", () => {
   });
 
   it("エラーレスポンスの場合はmessageを含むErrorを投げる", async () => {
-    mockFetchOnce(404, { message: "item not found: missing" });
-    await expect(api.listItems()).rejects.toThrow("item not found: missing");
+    mockFetchOnce(404, { message: "item not found: missing", code: "NOT_FOUND" });
+    await expect(api.listItems()).rejects.toMatchObject({
+      message: "item not found: missing",
+      code: "NOT_FOUND",
+      status: 404,
+    });
   });
 
   it("401の場合、バックエンドのエラーメッセージを添えてonUnauthorizedハンドラを呼ぶ", async () => {
@@ -198,5 +202,10 @@ describe("api client", () => {
         body: JSON.stringify({ assignedUserId: "user-1" }),
       })
     );
+  });
+
+  it("通信失敗時はcode NETWORKのApiErrorを投げる", async () => {
+    global.fetch = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(api.listItems()).rejects.toMatchObject({ code: "NETWORK", status: 0 });
   });
 });

@@ -31,5 +31,19 @@ export default defineConfig({
     // の対象から除外する。含めると@playwright/testのtest()呼び出しが
     // vitestランナー内で実行され、実行時エラーになる。
     exclude: [...configDefaults.exclude, "e2e/**"],
+    // テストの無いファイルも分母に入れる（issue #662）。
+    // symlink共有物・入口・テスト自体は対象外にする。
+    coverage: {
+      include: ["src/**/*.{js,jsx}"],
+      exclude: [
+        "src/**/*.test.{js,jsx}",
+        "src/main.jsx",
+        "src/setupTests.js",
+        "src/components/ErrorBoundary.jsx",
+        "src/components/ServiceWorkerRegistration.jsx",
+        "src/components/UpdateNotifier.jsx",
+        "src/common-theme.css",
+      ],
+    },
   },
 });

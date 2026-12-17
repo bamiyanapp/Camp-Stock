@@ -27,9 +27,13 @@ function errorResponse(error, method, path) {
   const statusCode = error.statusCode || 500;
   if (statusCode >= 500) {
     console.error("[UnhandledError]", { method, path, error });
-    return { statusCode, body: { message: "Internal Server Error" } };
+    return { statusCode, body: { message: "Internal Server Error", code: "INTERNAL" } };
   }
-  return { statusCode, body: { message: error.message } };
+  const fallbackCodes = { 400: "VALIDATION", 401: "UNAUTHORIZED", 403: "FORBIDDEN", 404: "NOT_FOUND" };
+  return {
+    statusCode,
+    body: { message: error.message, code: error.code || fallbackCodes[statusCode] || "INTERNAL" },
+  };
 }
 
 // routes: [{ method: "GET", path: "/camps/{campId}", skipAuth: false, handler: async ({ params, body, query, user, headers }) => ({ statusCode, body }) }]
@@ -61,7 +65,7 @@ export function createRouter(routes, { authenticate } = {}) {
           }
         }
       }
-      return { statusCode: 404, body: { message: `Not Found: ${method} ${path}` } };
+      return { statusCode: 404, body: { message: `Not Found: ${method} ${path}`, code: "NOT_FOUND" } };
     },
   };
 }

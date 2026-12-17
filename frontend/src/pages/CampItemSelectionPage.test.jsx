@@ -113,7 +113,7 @@ describe("CampItemSelectionPage", () => {
     await user.click(screen.getByLabelText("さいふを今回使う"));
 
     await waitFor(() => {
-      expect(screen.getByText("更新に失敗しました")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
     });
     expect(screen.getByLabelText("さいふを今回使う")).not.toBeChecked();
   });
@@ -183,7 +183,7 @@ describe("CampItemSelectionPage", () => {
       await user.selectOptions(screen.getByLabelText("テントの担当者"), "user-2");
 
       await waitFor(() => {
-        expect(screen.getByText("更新に失敗しました")).toBeInTheDocument();
+        expect(screen.getByRole("alert")).toBeInTheDocument();
       });
       expect(screen.getByLabelText("テントの担当者")).toHaveValue("");
     });

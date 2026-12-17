@@ -53,10 +53,10 @@ describe("CampJoinPage", () => {
   });
 
   it("参加に失敗した場合、エラーメッセージとキャンプ一覧へのリンクを表示する", async () => {
-    api.joinCamp.mockRejectedValue(new Error("invite token not found"));
+    api.joinCamp.mockRejectedValue(Object.assign(new Error("invite token not found"), { code: "INVITE_NOT_FOUND" }));
     renderPage();
 
-    expect(await screen.findByText("invite token not found")).toBeInTheDocument();
+    expect(await screen.findByText("この招待リンクは無効です。新しいリンクを送ってもらってください。")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "キャンプ一覧へ戻る" })).toHaveAttribute("href", "/");
   });
 });
