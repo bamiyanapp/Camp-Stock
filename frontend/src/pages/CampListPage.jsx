@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client.js";
+import { toUserMessage } from "../api/errorMessages.js";
+import ErrorMessage from "../components/ErrorMessage.jsx";
 
 const VEHICLE_LABELS = { car: "車", bike: "バイク" };
 
@@ -17,17 +19,19 @@ export default function CampListPage() {
   const [editVehicleType, setEditVehicleType] = useState("car");
 
   function reload() {
+    setError(null);
     setLoading(true);
     api
       .listCamps()
       .then(setCamps)
-      .catch((err) => setError(err.message))
+      .catch((err) => setError(toUserMessage(err)))
       .finally(() => setLoading(false));
   }
 
   useEffect(reload, []);
 
   async function handleCreate(event) {
+    setError(null);
     event.preventDefault();
     try {
       await api.createCamp({ name, date: date || null, vehicleType });
@@ -35,16 +39,17 @@ export default function CampListPage() {
       setDate("");
       reload();
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
     }
   }
 
   async function handleDelete(campId) {
+    setError(null);
     try {
       await api.deleteCamp(campId);
       reload();
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
     }
   }
 
@@ -60,6 +65,7 @@ export default function CampListPage() {
   }
 
   async function handleUpdate(event, campId) {
+    setError(null);
     event.preventDefault();
     try {
       await api.updateCamp(campId, {
@@ -70,13 +76,13 @@ export default function CampListPage() {
       setEditingCampId(null);
       reload();
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
     }
   }
 
   return (
     <div>
-      {error && <p className="mb-4 text-error">{error}</p>}
+      <ErrorMessage error={error} />
 
       <form onSubmit={handleCreate} className="mb-8 flex flex-col gap-2">
         <input

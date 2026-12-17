@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
+import { toUserMessage } from "../api/errorMessages.js";
+import ErrorMessage from "../components/ErrorMessage.jsx";
 import {
   VEHICLE_LABELS,
   FILTER_OPTIONS,
@@ -37,17 +39,19 @@ export default function ItemsPage() {
     editCategorySelection === NEW_CATEGORY_OPTION ? editNewCategory : editCategorySelection;
 
   function reload() {
+    setError(null);
     setLoading(true);
     api
       .listItems()
       .then(setItems)
-      .catch((err) => setError(err.message))
+      .catch((err) => setError(toUserMessage(err)))
       .finally(() => setLoading(false));
   }
 
   useEffect(reload, []);
 
   async function handleCreate(event) {
+    setError(null);
     event.preventDefault();
     try {
       await api.createItem({ name, emoji, category, vehicleType, defaultUsedForCar, defaultUsedForBike });
@@ -59,16 +63,17 @@ export default function ItemsPage() {
       setDefaultUsedForBike(true);
       reload();
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
     }
   }
 
   async function handleDelete(itemId) {
+    setError(null);
     try {
       await api.deleteItem(itemId);
       reload();
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
     }
   }
 
@@ -88,6 +93,7 @@ export default function ItemsPage() {
   }
 
   async function handleUpdate(event, item) {
+    setError(null);
     event.preventDefault();
     try {
       await api.updateItem(item.itemId, {
@@ -103,7 +109,7 @@ export default function ItemsPage() {
       setEditingItemId(null);
       reload();
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
     }
   }
 
@@ -114,7 +120,7 @@ export default function ItemsPage() {
 
   return (
     <div>
-      {error && <p className="mb-4 text-error">{error}</p>}
+      <ErrorMessage error={error} />
 
       <form onSubmit={handleCreate} className="mb-8 flex flex-col gap-2">
         <ItemFormFields

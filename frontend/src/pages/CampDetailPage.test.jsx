@@ -188,7 +188,7 @@ describe("CampDetailPage", () => {
     await user.click(checkbox);
 
     await waitFor(() => {
-      expect(screen.getByText("更新に失敗しました")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
     });
     // 失敗時は未済に戻るため、未済タブ（デフォルト）に再度表示される
     const walletRowAfter = screen.getByText("さいふ").closest("li");

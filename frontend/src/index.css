@@ -12,3 +12,12 @@
    全体に適用される。font-sansユーティリティを使う場合は別途@theme側の
    --font-sansも合わせる必要がある） */
 @import "./common-theme.css";
+
+/* セーフエリア（issue #662）: viewport-fit=coverでノッチ・ホームインジケータ
+   領域まで描画するため、本文の余白へ安全領域分を足す。 */
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}

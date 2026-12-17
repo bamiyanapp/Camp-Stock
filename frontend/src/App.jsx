@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { GoogleOAuthProvider } from "@react-oauth/google";
-import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
+import { BrowserRouter, Routes, Route, NavLink, Link } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import { useAuth } from "./auth/useAuth.js";
 import LoginPage from "./auth/LoginPage.jsx";
@@ -129,6 +129,17 @@ function AppContent() {
         <Route path="/camps/:campId/select-items" element={<CampItemSelectionPage />} />
         <Route path="/join/:inviteToken" element={<CampJoinPage />} />
         <Route path="/items" element={<ItemsPage />} />
+        <Route
+          path="*"
+          element={
+            <div>
+              <p className="mb-4">ページが見つかりません</p>
+              <Link to="/" className="btn btn-primary">
+                キャンプ一覧へ戻る
+              </Link>
+            </div>
+          }
+        />
       </Routes>
     </>
   );

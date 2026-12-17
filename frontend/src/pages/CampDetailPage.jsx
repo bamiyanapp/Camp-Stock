@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { api } from "../api/client.js";
+import { toUserMessage } from "../api/errorMessages.js";
+import ErrorMessage from "../components/ErrorMessage.jsx";
 import { useAuth } from "../auth/useAuth.js";
 import ShareButton from "../components/ShareButton.jsx";
 import BackLink from "../components/BackLink.jsx";
@@ -32,6 +34,7 @@ export default function CampDetailPage() {
   const [packedFilter, setPackedFilter] = useState("unpacked");
 
   function reload() {
+    setError(null);
     setLoading(true);
     Promise.all([api.getCamp(campId), api.listCampItems(campId), api.listCampMembers(campId)])
       .then(([campResult, itemsResult, membersResult]) => {
@@ -39,7 +42,7 @@ export default function CampDetailPage() {
         setItems(itemsResult);
         setMembers(membersResult);
       })
-      .catch((err) => setError(err.message))
+      .catch((err) => setError(toUserMessage(err)))
       .finally(() => setLoading(false));
   }
 
@@ -49,13 +52,14 @@ export default function CampDetailPage() {
   // 挟んで画面全体がちらつくため、対象アイテムのみを楽観的に更新する。
   // APIリクエストが失敗した場合のみ、その項目を元の状態に戻す。
   async function handleTogglePacked(itemId, packed) {
+    setError(null);
     setItems((prevItems) =>
       prevItems.map((item) => (item.itemId === itemId ? { ...item, packed } : item))
     );
     try {
       await api.setCampItemPacked(campId, itemId, packed);
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
       setItems((prevItems) =>
         prevItems.map((item) => (item.itemId === itemId ? { ...item, packed: !packed } : item))
       );
@@ -63,11 +67,12 @@ export default function CampDetailPage() {
   }
 
   async function handleRegenerateInvite() {
+    setError(null);
     try {
       const updated = await api.regenerateCampInviteToken(campId);
       setCamp(updated);
     } catch (err) {
-      setError(err.message);
+      setError(toUserMessage(err));
     }
   }
 
@@ -75,7 +80,7 @@ export default function CampDetailPage() {
     return <p role="status">読み込み中...</p>;
   }
   if (!camp) {
-    return error ? <p className="text-error">{error}</p> : null;
+    return <ErrorMessage error={error} className="text-error" />;
   }
 
   // 「今回使う」持ち物のみをメイン一覧に表示する。今回使うかどうかの選択
@@ -98,7 +103,7 @@ export default function CampDetailPage() {
 
   return (
     <div>
-      {error && <p className="mb-4 text-error">{error}</p>}
+      <ErrorMessage error={error} />
       <BackLink to="/">← キャンプ一覧へ戻る</BackLink>
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-xl font-bold">

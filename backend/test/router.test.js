@@ -73,7 +73,7 @@ describe("createRouter", () => {
       path: "/boom",
       body: {},
     });
-    expect(result).toEqual({ statusCode: 404, body: { message: "not found" } });
+    expect(result).toEqual({ statusCode: 404, body: { message: "not found", code: "NOT_FOUND" } });
   });
 });
 
@@ -113,7 +113,7 @@ describe("createRouter with authenticate", () => {
     });
     expect(result).toEqual({
       statusCode: 401,
-      body: { message: "認証情報がありません" },
+      body: { message: "認証情報がありません", code: "UNAUTHORIZED" },
     });
   });
 
@@ -170,7 +170,7 @@ describe("createRouter error handling (issue #571)", () => {
       },
     ]);
     const result = await router.handleRequest({ method: "GET", path: "/boom", body: {} });
-    expect(result).toEqual({ statusCode: 500, body: { message: "Internal Server Error" } });
+    expect(result).toEqual({ statusCode: 500, body: { message: "Internal Server Error", code: "INTERNAL" } });
     expect(errorSpy).toHaveBeenCalledTimes(1);
     expect(errorSpy.mock.calls[0][0]).toBe("[UnhandledError]");
     expect(errorSpy.mock.calls[0][1]).toMatchObject({ method: "GET", path: "/boom" });
@@ -190,7 +190,7 @@ describe("createRouter error handling (issue #571)", () => {
       },
     ]);
     const result = await router.handleRequest({ method: "GET", path: "/missing", body: {} });
-    expect(result).toEqual({ statusCode: 404, body: { message: "camp not found" } });
+    expect(result).toEqual({ statusCode: 404, body: { message: "camp not found", code: "NOT_FOUND" } });
     expect(errorSpy).not.toHaveBeenCalled();
   });
 });

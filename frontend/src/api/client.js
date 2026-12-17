@@ -1,5 +1,23 @@
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
+// issue #576: 機械可読なcodeとstatusを保持し、表示文言はerrorMessages.jsで決める。
+export class ApiError extends Error {
+  constructor(message, { code, status } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+async function fetchOrNetworkError(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    throw new ApiError(error.message, { code: "NETWORK", status: 0 });
+  }
+}
+
 // api/client.jsはReactに依存しないプレーンなモジュールのため、AuthContextから
 // ログイン状態（セッショントークン）をモジュール変数として同期させる方式にする。
 let authToken = null;
@@ -18,7 +36,7 @@ export function setUnauthorizedHandler(handler) {
 // （保存済みauthTokenをAuthorizationへ自動付与する）は使わず、Google ID
 // トークン自体をBearerとして直接送る専用の呼び出しにする。
 export async function exchangeGoogleIdTokenForSession(googleIdToken) {
-  const response = await fetch(`${BASE_URL}/auth/session`, {
+  const response = await fetchOrNetworkError(`${BASE_URL}/auth/session`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -27,7 +45,7 @@ export async function exchangeGoogleIdTokenForSession(googleIdToken) {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.message || `ログインに失敗しました: ${response.status}`);
+    throw new ApiError(body.message || `ログインに失敗しました: ${response.status}`, { code: body.code, status: response.status });
   }
   return response.json();
 }
@@ -37,15 +55,15 @@ async function request(path, options = {}) {
   if (authToken) {
     headers["Authorization"] = `Bearer ${authToken}`;
   }
-  const response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  const response = await fetchOrNetworkError(`${BASE_URL}${path}`, { ...options, headers });
   if (response.status === 401) {
     const body = await response.json().catch(() => ({}));
     onUnauthorized?.(body.message || "認証情報が無効です");
-    throw new Error("ログインが必要です");
+    throw new ApiError("ログインが必要です", { code: body.code || "UNAUTHORIZED", status: 401 });
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.message || `リクエストに失敗しました: ${response.status}`);
+    throw new ApiError(body.message || `リクエストに失敗しました: ${response.status}`, { code: body.code, status: response.status });
   }
   if (response.status === 204) {
     return null;

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { api } from "../api/client.js";
+import { toUserMessage } from "../api/errorMessages.js";
+import ErrorMessage from "../components/ErrorMessage.jsx";
 import BackLink from "../components/BackLink.jsx";
 
 // 招待リンク（/join/:inviteToken）を踏んだ際に表示する画面。
@@ -23,7 +25,7 @@ export default function CampJoinPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err.message);
+          setError(toUserMessage(err));
         }
       });
     return () => {
@@ -34,7 +36,7 @@ export default function CampJoinPage() {
   if (error) {
     return (
       <div>
-        <p className="mb-4 text-error">{error}</p>
+        <ErrorMessage error={error} />
         <BackLink to="/">キャンプ一覧へ戻る</BackLink>
       </div>
     );

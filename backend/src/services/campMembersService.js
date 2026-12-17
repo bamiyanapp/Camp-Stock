@@ -54,7 +54,7 @@ export function createCampMembersService({ campsRepository, campMembersRepositor
     // 所有者自身がリンクを踏んだ場合、既に参加済みの場合は何もせずキャンプを返す。
     async join(inviteToken, user) {
       if (!inviteToken) {
-        throw new NotFoundError("invite token not found");
+        throw new NotFoundError("invite token not found", "INVITE_NOT_FOUND");
       }
       const userId = user?.userId;
       if (!userId) {
@@ -64,7 +64,7 @@ export function createCampMembersService({ campsRepository, campMembersRepositor
       const camps = await campsRepository.list();
       const camp = camps.find((c) => c.inviteToken === inviteToken);
       if (!camp) {
-        throw new NotFoundError("invite token not found");
+        throw new NotFoundError("invite token not found", "INVITE_NOT_FOUND");
       }
 
       if ((camp.ownerUserId || null) === userId) {
