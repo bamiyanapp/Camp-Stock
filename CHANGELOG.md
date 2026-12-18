@@ -1,3 +1,10 @@
+## [1.47.1](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.0...v1.47.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* DynamoDBページング欠落防止・エラー表示差し替え・セキュリティヘッダー追加 ([#563](https://github.com/bamiyanapp/Camp-Stock/issues/563), [#582](https://github.com/bamiyanapp/Camp-Stock/issues/582), [#662](https://github.com/bamiyanapp/Camp-Stock/issues/662)) ([#684](https://github.com/bamiyanapp/Camp-Stock/issues/684)) ([b4027be](https://github.com/bamiyanapp/Camp-Stock/commit/b4027befb36971cd828aae06d1a171003b02c015))
+
 # [1.47.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.46.0...v1.47.0) (2026-12-18)
 
 
