@@ -7,20 +7,18 @@ import {
 import { TABLE_NAMES } from "../lib/dynamoClient.js";
 import { updateAttributes } from "../lib/updateAttributes.js";
 import { batchWrite } from "../lib/batchWrite.js";
+import { queryAll } from "../lib/dynamoPagination.js";
 
 export function createCampItemsRepository(documentClient) {
   const tableName = TABLE_NAMES.campItems;
 
   return {
     async listByCamp(campId) {
-      const result = await documentClient.send(
-        new QueryCommand({
-          TableName: tableName,
-          KeyConditionExpression: "campId = :campId",
-          ExpressionAttributeValues: { ":campId": campId },
-        })
-      );
-      return result.Items || [];
+      return queryAll(documentClient, QueryCommand, {
+        TableName: tableName,
+        KeyConditionExpression: "campId = :campId",
+        ExpressionAttributeValues: { ":campId": campId },
+      });
     },
 
     async get(campId, itemId) {

@@ -5,16 +5,15 @@ import {
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { TABLE_NAMES } from "../lib/dynamoClient.js";
+import { scanAll } from "../lib/dynamoPagination.js";
 
 export function createCampsRepository(documentClient) {
   const tableName = TABLE_NAMES.camps;
 
   return {
+    // 1MBを超える分も欠落させないよう、LastEvaluatedKeyを辿って全件取る（#563）
     async list() {
-      const result = await documentClient.send(
-        new ScanCommand({ TableName: tableName })
-      );
-      return result.Items || [];
+      return scanAll(documentClient, ScanCommand, { TableName: tableName });
     },
 
     async get(campId) {
