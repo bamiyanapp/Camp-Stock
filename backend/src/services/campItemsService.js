@@ -117,17 +117,17 @@ export function createCampItemsService({
         .filter((item) => matchesVehicle(item.vehicleType, camp.vehicleType))
         .filter((item) => item[defaultUsedField] !== false);
       const now = new Date().toISOString();
-      await Promise.all(
-        matchingItems.map((item) =>
-          campItemsRepository.put({
-            campId,
-            itemId: item.itemId,
-            packed: false,
-            assignedUserId: null,
-            addedAt: now,
-            updatedAt: now,
-          })
-        )
+      // 100件規模を個別Putで同時に投げず、BatchWriteで25件ずつ書く
+      // （issue #574）。
+      await campItemsRepository.putMany(
+        matchingItems.map((item) => ({
+          campId,
+          itemId: item.itemId,
+          packed: false,
+          assignedUserId: null,
+          addedAt: now,
+          updatedAt: now,
+        }))
       );
     },
 

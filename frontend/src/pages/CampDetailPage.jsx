@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client.js";
 import { toUserMessage } from "../api/errorMessages.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
@@ -8,6 +8,7 @@ import ShareButton from "../components/ShareButton.jsx";
 import BackLink from "../components/BackLink.jsx";
 import { useAutoRefresh } from "../hooks/useAutoRefresh.js";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
+import CampMembers from "../components/CampMembers.jsx";
 
 const VEHICLE_LABELS = { car: "車", bike: "バイク" };
 const PACKED_FILTER_LABELS = { unpacked: "未済", packed: "積み込み済み" };
@@ -25,6 +26,7 @@ function groupByCategory(items) {
 
 export default function CampDetailPage() {
   const { campId } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [camp, setCamp] = useState(null);
   const [items, setItems] = useState([]);
@@ -35,6 +37,9 @@ export default function CampDetailPage() {
   // 一覧はデフォルトで未済のみを表示し、タブで積み込み済みと切り替える。
   const [packedFilter, setPackedFilter] = useState("unpacked");
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+  // 参加者を外す／退出する確認（issue #575）。対象メンバーを保持する。
+  const [confirmRemoveMember, setConfirmRemoveMember] = useState(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
 
   // 楽観的更新のリクエスト実行中は、自動再取得の結果を捨てる。
   // 更新完了前の応答（古い値）でチェックが一瞬戻るのを防ぐ（issue #579）。
@@ -93,6 +98,29 @@ export default function CampDetailPage() {
     }
   }
 
+  async function handleRemoveMember() {
+    const target = confirmRemoveMember;
+    setConfirmRemoveMember(null);
+    setError(null);
+    try {
+      await api.removeCampMember(campId, target.userId);
+      reload();
+    } catch (err) {
+      setError(toUserMessage(err));
+    }
+  }
+
+  async function handleLeave() {
+    setConfirmLeave(false);
+    setError(null);
+    try {
+      await api.removeCampMember(campId, user.sub);
+      navigate("/");
+    } catch (err) {
+      setError(toUserMessage(err));
+    }
+  }
+
   async function handleRegenerateInvite() {
     setError(null);
     setConfirmRegenerate(false);
@@ -119,6 +147,7 @@ export default function CampDetailPage() {
     packedFilter === "packed" ? item.packed : !item.packed
   );
   const isOwner = Boolean(user) && camp.ownerUserId === user.sub;
+  const isMember = Boolean(user) && members.some((m) => m.role === "member" && m.userId === user.sub);
   const inviteUrl = camp.inviteToken ? `${window.location.origin}/join/${camp.inviteToken}` : "";
 
   function assigneeLabel(item) {
@@ -145,17 +174,13 @@ export default function CampDetailPage() {
         使用予定 {usedItems.length}件中 {packedCount}件 積み込み済み
       </p>
 
-      {members.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-          <span className="opacity-70">参加者:</span>
-          {members.map((member) => (
-            <span key={member.userId} className="badge badge-outline">
-              {member.name || member.email || "unknown"}
-              {member.role === "owner" && "（作成者）"}
-            </span>
-          ))}
-        </div>
-      )}
+      <CampMembers
+        members={members}
+        isOwner={isOwner}
+        isMember={isMember}
+        onRemoveMember={setConfirmRemoveMember}
+        onLeave={() => setConfirmLeave(true)}
+      />
 
       {isOwner && (
         <details className="collapse collapse-arrow mb-6 bg-base-200">
@@ -258,6 +283,24 @@ export default function CampDetailPage() {
           )}
         </>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmRemoveMember)}
+        title="参加者を外しますか"
+        message={`${
+          confirmRemoveMember?.name || confirmRemoveMember?.email || "この参加者"
+        }をこのキャンプから外します。再参加を防ぐには招待リンクを再発行してください。`}
+        confirmLabel="外す"
+        onConfirm={handleRemoveMember}
+        onCancel={() => setConfirmRemoveMember(null)}
+      />
+      <ConfirmDialog
+        open={confirmLeave}
+        title="このキャンプから退出しますか"
+        message="退出すると、このキャンプは一覧に表示されなくなります。再び参加するには招待リンクが必要です。"
+        confirmLabel="退出する"
+        onConfirm={handleLeave}
+        onCancel={() => setConfirmLeave(false)}
+      />
       <ConfirmDialog
         open={confirmRegenerate}
         title="招待リンクを再発行しますか"

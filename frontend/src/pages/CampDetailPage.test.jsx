@@ -15,6 +15,7 @@ vi.mock("../api/client.js", () => ({
     listCampMembers: vi.fn(),
     setCampItemPacked: vi.fn(),
     regenerateCampInviteToken: vi.fn(),
+    removeCampMember: vi.fn(),
   },
   setAuthToken: vi.fn(),
   setUnauthorizedHandler: vi.fn(),
@@ -396,6 +397,46 @@ describe("CampDetailPage", () => {
 
       const walletRow = screen.getByText("さいふ").closest("li");
       expect(walletRow.querySelector(".badge")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("参加者を外す・退出（issue #575）", () => {
+    const members = [
+      { userId: "owner-sub", role: "owner", name: "オーナー", email: null },
+      { userId: "member-sub", role: "member", name: "参加者", email: null },
+    ];
+
+    it("所有者には参加者の「外す」ボタンが出て、確認後にAPIを呼ぶ", async () => {
+      const user = userEvent.setup();
+      setSessionCookie({ sub: "owner-sub", name: "オーナー" });
+      api.listCampMembers.mockResolvedValue(members);
+      api.removeCampMember.mockResolvedValue(null);
+      renderPage();
+      await screen.findByText("夏キャンプ（車）");
+
+      await user.click(screen.getByRole("button", { name: "参加者を外す" }));
+      expect(screen.getByText(/再参加を防ぐには招待リンクを再発行/)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "外す" }));
+      await waitFor(() =>
+        expect(api.removeCampMember).toHaveBeenCalledWith("camp-1", "member-sub")
+      );
+      expect(screen.queryByRole("button", { name: "このキャンプから退出" })).not.toBeInTheDocument();
+    });
+
+    it("参加者本人には退出ボタンが出て、確認後にAPIを呼ぶ", async () => {
+      const user = userEvent.setup();
+      setSessionCookie({ sub: "member-sub", name: "参加者" });
+      api.listCampMembers.mockResolvedValue(members);
+      api.removeCampMember.mockResolvedValue(null);
+      renderPage();
+      await screen.findByText("夏キャンプ（車）");
+
+      expect(screen.queryByRole("button", { name: "参加者を外す" })).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "このキャンプから退出" }));
+      await user.click(screen.getByRole("button", { name: "退出する" }));
+      await waitFor(() =>
+        expect(api.removeCampMember).toHaveBeenCalledWith("camp-1", "member-sub")
+      );
     });
   });
 });

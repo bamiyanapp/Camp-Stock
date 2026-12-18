@@ -9,6 +9,7 @@ import { createItemsService } from "../src/services/itemsService.js";
 import { createCampsService } from "../src/services/campsService.js";
 import { createCampItemsService } from "../src/services/campItemsService.js";
 import { createCampMembersService } from "../src/services/campMembersService.js";
+import { createCampCreationService } from "../src/services/campCreationService.js";
 import { createRouter } from "../src/router.js";
 import { buildRoutes } from "../src/routes/index.js";
 import { createFakeAuthenticator } from "./fakeAuthenticator.js";
@@ -40,17 +41,18 @@ export function createTestServer() {
   const campMembersRepository = createInMemoryCampMembersRepository();
 
   const itemsService = createItemsService(itemsRepository);
-  const campsService = createCampsService(campsRepository, campMembersRepository);
+  const campsService = createCampsService(campsRepository, campMembersRepository, campItemsRepository);
   const campItemsService = createCampItemsService({
     campsRepository,
     itemsRepository,
     campItemsRepository,
     campMembersRepository,
   });
-  const campMembersService = createCampMembersService({ campsRepository, campMembersRepository });
+  const campMembersService = createCampMembersService({ campsRepository, campMembersRepository, campItemsRepository });
+  const campCreationService = createCampCreationService({ campsService, campItemsService });
 
   const router = createRouter(
-    buildRoutes({ itemsService, campsService, campItemsService, campMembersService }),
+    buildRoutes({ itemsService, campsService, campCreationService, campItemsService, campMembersService }),
     { authenticate: createFakeAuthenticator() }
   );
 

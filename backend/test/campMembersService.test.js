@@ -2,12 +2,14 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { createCampMembersService } from "../src/services/campMembersService.js";
 import {
   createInMemoryCampsRepository,
+  createInMemoryCampItemsRepository,
   createInMemoryCampMembersRepository,
 } from "./helpers/inMemoryRepositories.js";
 
 describe("campMembersService", () => {
   let campsRepository;
   let campMembersRepository;
+  let campItemsRepository;
   let service;
   let camp;
 
@@ -25,7 +27,12 @@ describe("campMembersService", () => {
     };
     campsRepository = createInMemoryCampsRepository([camp]);
     campMembersRepository = createInMemoryCampMembersRepository();
-    service = createCampMembersService({ campsRepository, campMembersRepository });
+    campItemsRepository = createInMemoryCampItemsRepository();
+    service = createCampMembersService({
+      campsRepository,
+      campMembersRepository,
+      campItemsRepository,
+    });
   });
 
   describe("join", () => {
@@ -110,6 +117,66 @@ describe("campMembersService", () => {
       await expect(
         service.regenerateInviteToken("camp-1", "user-2")
       ).rejects.toMatchObject({ statusCode: 403 });
+    });
+  });
+
+  describe("removeMember（issue #575）", () => {
+    beforeEach(async () => {
+      await service.join("invite-token-1", { userId: "user-2", name: "参加者" });
+    });
+
+    it("参加者本人は退出できる", async () => {
+      await service.removeMember("camp-1", "user-2", "user-2");
+      expect(await campMembersRepository.get("camp-1", "user-2")).toBeNull();
+    });
+
+    it("所有者は参加者を除外できる", async () => {
+      await service.removeMember("camp-1", "user-2", "user-1");
+      expect(await campMembersRepository.get("camp-1", "user-2")).toBeNull();
+    });
+
+    it("所有者は自分を外せない（400）", async () => {
+      await expect(service.removeMember("camp-1", "user-1", "user-1")).rejects.toMatchObject({
+        statusCode: 400,
+      });
+    });
+
+    it("参加者は他人を外せない（403）", async () => {
+      await service.join("invite-token-1", { userId: "user-3" });
+      await expect(service.removeMember("camp-1", "user-3", "user-2")).rejects.toMatchObject({
+        statusCode: 403,
+      });
+    });
+
+    it("非メンバーは誰も外せない（403）", async () => {
+      await expect(service.removeMember("camp-1", "user-2", "user-9")).rejects.toMatchObject({
+        statusCode: 403,
+      });
+    });
+
+    it("参加記録の無いuserIdは404", async () => {
+      await expect(service.removeMember("camp-1", "user-9", "user-1")).rejects.toMatchObject({
+        statusCode: 404,
+      });
+    });
+
+    it("除外した相手が担当だった持ち物は未割り当てに戻る", async () => {
+      await campItemsRepository.put({
+        campId: "camp-1",
+        itemId: "item-1",
+        packed: true,
+        assignedUserId: "user-2",
+      });
+      await campItemsRepository.put({
+        campId: "camp-1",
+        itemId: "item-2",
+        packed: false,
+        assignedUserId: "user-1",
+      });
+      await service.removeMember("camp-1", "user-2", "user-1");
+      expect((await campItemsRepository.get("camp-1", "item-1")).assignedUserId).toBeNull();
+      expect((await campItemsRepository.get("camp-1", "item-1")).packed).toBe(true);
+      expect((await campItemsRepository.get("camp-1", "item-2")).assignedUserId).toBe("user-1");
     });
   });
 });
