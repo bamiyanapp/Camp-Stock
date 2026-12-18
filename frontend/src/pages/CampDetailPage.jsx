@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { api } from "../api/client.js";
 import { toUserMessage } from "../api/errorMessages.js";
@@ -6,6 +6,7 @@ import ErrorMessage from "../components/ErrorMessage.jsx";
 import { useAuth } from "../auth/useAuth.js";
 import ShareButton from "../components/ShareButton.jsx";
 import BackLink from "../components/BackLink.jsx";
+import { useAutoRefresh } from "../hooks/useAutoRefresh.js";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 
 const VEHICLE_LABELS = { car: "車", bike: "バイク" };
@@ -35,7 +36,11 @@ export default function CampDetailPage() {
   const [packedFilter, setPackedFilter] = useState("unpacked");
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
 
-  function reload() {
+  // 楽観的更新のリクエスト実行中は、自動再取得の結果を捨てる。
+  // 更新完了前の応答（古い値）でチェックが一瞬戻るのを防ぐ（issue #579）。
+  const pendingUpdatesRef = useRef(0);
+
+  const reload = useCallback(() => {
     setError(null);
     setLoading(true);
     Promise.all([api.getCamp(campId), api.listCampItems(campId), api.listCampMembers(campId)])
@@ -46,9 +51,26 @@ export default function CampDetailPage() {
       })
       .catch((err) => setError(toUserMessage(err)))
       .finally(() => setLoading(false));
-  }
+  }, [campId]);
 
-  useEffect(reload, [campId]);
+  useEffect(reload, [reload]);
+
+  // 他の参加者の操作を反映する自動再取得（issue #579）。ローディング表示は
+  // 出さず、失敗してもエラー表示はしない（次回の再取得に任せる）。
+  const refreshSilently = useCallback(() => {
+    Promise.all([api.getCamp(campId), api.listCampItems(campId), api.listCampMembers(campId)])
+      .then(([campResult, itemsResult, membersResult]) => {
+        if (pendingUpdatesRef.current > 0) {
+          return;
+        }
+        setCamp(campResult);
+        setItems(itemsResult);
+        setMembers(membersResult);
+      })
+      .catch(() => {});
+  }, [campId]);
+
+  useAutoRefresh(refreshSilently);
 
   // チェック操作のたびに一覧全体を再取得すると、その都度「読み込み中...」を
   // 挟んで画面全体がちらつくため、対象アイテムのみを楽観的に更新する。
@@ -58,6 +80,7 @@ export default function CampDetailPage() {
     setItems((prevItems) =>
       prevItems.map((item) => (item.itemId === itemId ? { ...item, packed } : item))
     );
+    pendingUpdatesRef.current += 1;
     try {
       await api.setCampItemPacked(campId, itemId, packed);
     } catch (err) {
@@ -65,6 +88,8 @@ export default function CampDetailPage() {
       setItems((prevItems) =>
         prevItems.map((item) => (item.itemId === itemId ? { ...item, packed: !packed } : item))
       );
+    } finally {
+      pendingUpdatesRef.current -= 1;
     }
   }
 

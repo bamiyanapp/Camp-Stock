@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api/client.js";
 import { toUserMessage } from "../api/errorMessages.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import BackLink from "../components/BackLink.jsx";
+import { useAutoRefresh } from "../hooks/useAutoRefresh.js";
 
 function groupByCategory(items) {
   const groups = new Map();
@@ -24,7 +25,11 @@ export default function CampItemSelectionPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  function reload() {
+  // 楽観的更新のリクエスト実行中は、自動再取得の結果を捨てる。
+  // 更新完了前の応答（古い値）でチェックが一瞬戻るのを防ぐ（issue #579）。
+  const pendingUpdatesRef = useRef(0);
+
+  const reload = useCallback(() => {
     setError(null);
     setLoading(true);
     Promise.all([api.getCamp(campId), api.listCampItems(campId), api.listCampMembers(campId)])
@@ -35,9 +40,26 @@ export default function CampItemSelectionPage() {
       })
       .catch((err) => setError(toUserMessage(err)))
       .finally(() => setLoading(false));
-  }
+  }, [campId]);
 
-  useEffect(reload, [campId]);
+  useEffect(reload, [reload]);
+
+  // 他の参加者の操作を反映する自動再取得（issue #579）。ローディング表示は
+  // 出さず、失敗してもエラー表示はしない（次回の再取得に任せる）。
+  const refreshSilently = useCallback(() => {
+    Promise.all([api.getCamp(campId), api.listCampItems(campId), api.listCampMembers(campId)])
+      .then(([campResult, itemsResult, membersResult]) => {
+        if (pendingUpdatesRef.current > 0) {
+          return;
+        }
+        setCamp(campResult);
+        setItems(itemsResult);
+        setMembers(membersResult);
+      })
+      .catch(() => {});
+  }, [campId]);
+
+  useAutoRefresh(refreshSilently);
 
   // チェック操作のたびに一覧全体を再取得すると、その都度「読み込み中...」を
   // 挟んで画面全体がちらつくため、対象アイテムのみを楽観的に更新する。
@@ -47,6 +69,7 @@ export default function CampItemSelectionPage() {
     setItems((prevItems) =>
       prevItems.map((item) => (item.itemId === itemId ? { ...item, used } : item))
     );
+    pendingUpdatesRef.current += 1;
     try {
       await api.setCampItemUsed(campId, itemId, used);
     } catch (err) {
@@ -54,6 +77,8 @@ export default function CampItemSelectionPage() {
       setItems((prevItems) =>
         prevItems.map((item) => (item.itemId === itemId ? { ...item, used: !used } : item))
       );
+    } finally {
+      pendingUpdatesRef.current -= 1;
     }
   }
 
@@ -63,6 +88,7 @@ export default function CampItemSelectionPage() {
     setItems((prevItems) =>
       prevItems.map((item) => (item.itemId === itemId ? { ...item, assignedUserId } : item))
     );
+    pendingUpdatesRef.current += 1;
     try {
       await api.setCampItemAssignee(campId, itemId, assignedUserId);
     } catch (err) {
@@ -72,6 +98,8 @@ export default function CampItemSelectionPage() {
           item.itemId === itemId ? { ...item, assignedUserId: previous } : item
         )
       );
+    } finally {
+      pendingUpdatesRef.current -= 1;
     }
   }
 

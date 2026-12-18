@@ -5,6 +5,7 @@ import {
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { TABLE_NAMES } from "../lib/dynamoClient.js";
+import { updateAttributes } from "../lib/updateAttributes.js";
 
 // documentClientを注入する関数ファクトリにすることで、本番はDynamoDBの
 // DocumentClient、テストはインメモリのfakeを渡して差し替えられるようにする。
@@ -31,6 +32,16 @@ export function createItemsRepository(documentClient) {
         new PutCommand({ TableName: tableName, Item: item })
       );
       return item;
+    },
+
+    // 属性単位の条件付き更新（issue #573）。対象が無ければnull。
+    async updateAttributes(itemId, attributes) {
+      return updateAttributes(documentClient, {
+        tableName,
+        key: { itemId },
+        keyAttribute: "itemId",
+        attributes,
+      });
     },
 
     async delete(itemId) {

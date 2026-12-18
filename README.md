@@ -148,3 +148,13 @@ IAMユーザーには、CloudFormation・Lambda・API Gateway・DynamoDB・S3・
 LINE通知用のSecretsが未登録の間は、通知だけがスキップされる。対象は`OPS_ALERT_LINE_CHANNEL_ACCESS_TOKEN`と`OPS_ALERT_LINE_USER_ID`である。アラーム自体は作成・評価される。
 
 フロントエンドの未捕捉例外は、ErrorBoundaryが`POST /report-client-error`へ報告し、CloudWatch Logsへ残る（issue #498）。
+
+DynamoDBの4テーブルは、ポイントインタイムリカバリ（PITR）を有効にしている。
+スタック削除やテーブル置換の際も、テーブル自体は保持される（issue #578）。
+
+誤削除などから復旧する場合は、AWSコンソールで対象テーブルを別名で復元する。
+復元は新しいテーブルとして作成され、元のテーブルへは直接戻せない。
+中身を確認してから、環境変数のテーブル名などを切り替えること。
+
+Lambdaのログは、`/camp-stock/api`と`/camp-stock/ops-alert`へ90日間保持する。
+旧ロググループ（`/aws/lambda/`配下）へは、以後は書き込まれない。
