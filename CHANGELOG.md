@@ -1,3 +1,10 @@
+# [1.46.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.45.0...v1.46.0) (2026-12-18)
+
+
+### Features
+
+* 進められる変更をまとめる ([#675](https://github.com/bamiyanapp/Camp-Stock/issues/675)) ([ad60db6](https://github.com/bamiyanapp/Camp-Stock/commit/ad60db66399dd892e7ad930c747ae2c664546149)), closes [#573](https://github.com/bamiyanapp/Camp-Stock/issues/573) [#578](https://github.com/bamiyanapp/Camp-Stock/issues/578) [#579](https://github.com/bamiyanapp/Camp-Stock/issues/579) [#568](https://github.com/bamiyanapp/Camp-Stock/issues/568)
+
 # [1.45.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.44.0...v1.45.0) (2026-12-17)
 
 
