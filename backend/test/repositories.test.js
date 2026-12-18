@@ -57,3 +57,93 @@ describe("repositories 属性単位更新（issue #573）", () => {
     expect(result).toEqual(existing);
   });
 });
+
+// DynamoDBは1回の応答を1MBで打ち切るため、LastEvaluatedKeyを辿らないと
+// 一覧が黙って欠落する（issue #563）。全リポジトリの一覧取得が
+// ページングすることを、fakeのdocumentClientで検証する。
+describe("repositories 一覧取得のページング（issue #563）", () => {
+  function pagingClient(pages) {
+    const sent = [];
+    let index = 0;
+    return {
+      sent,
+      async send(command) {
+        sent.push(command.input);
+        const page = pages[index];
+        index += 1;
+        return page;
+      },
+    };
+  }
+
+  it("campsRepository.listはLastEvaluatedKeyを辿って全件返す", async () => {
+    const { createCampsRepository } = await import(
+      "../src/repositories/campsRepository.js"
+    );
+    const client = pagingClient([
+      { Items: [{ campId: "c1" }], LastEvaluatedKey: { campId: "c1" } },
+      { Items: [{ campId: "c2" }] },
+    ]);
+    const result = await createCampsRepository(client).list();
+    expect(result.map((c) => c.campId)).toEqual(["c1", "c2"]);
+    expect(client.sent[0].ExclusiveStartKey).toBeUndefined();
+    expect(client.sent[1].ExclusiveStartKey).toEqual({ campId: "c1" });
+  });
+
+  it("itemsRepository.listは空ページを挟んでも最後まで辿る", async () => {
+    const client = pagingClient([
+      { Items: [], LastEvaluatedKey: { itemId: "i0" } },
+      { Items: [{ itemId: "i1" }] },
+    ]);
+    const result = await createItemsRepository(client).list();
+    expect(result.map((i) => i.itemId)).toEqual(["i1"]);
+    expect(client.sent).toHaveLength(2);
+  });
+
+  it("campItemsRepository.listByCampはQueryのページングで全件返す", async () => {
+    const client = pagingClient([
+      {
+        Items: [{ campId: "c1", itemId: "i1" }],
+        LastEvaluatedKey: { campId: "c1", itemId: "i1" },
+      },
+      { Items: [{ campId: "c1", itemId: "i2" }] },
+    ]);
+    const result = await createCampItemsRepository(client).listByCamp("c1");
+    expect(result.map((i) => i.itemId)).toEqual(["i1", "i2"]);
+    expect(client.sent[1].KeyConditionExpression).toBe("campId = :campId");
+    expect(client.sent[1].ExclusiveStartKey).toEqual({
+      campId: "c1",
+      itemId: "i1",
+    });
+  });
+
+  it("campMembersRepository.listとlistByCampはページングで全件返す", async () => {
+    const { createCampMembersRepository } = await import(
+      "../src/repositories/campMembersRepository.js"
+    );
+    const scanClient = pagingClient([
+      { Items: [{ campId: "c1", userId: "u1" }], LastEvaluatedKey: { campId: "c1", userId: "u1" } },
+      { Items: [{ campId: "c1", userId: "u2" }] },
+    ]);
+    const members = await createCampMembersRepository(scanClient).list();
+    expect(members.map((m) => m.userId)).toEqual(["u1", "u2"]);
+
+    const queryClient = pagingClient([
+      { Items: [{ campId: "c1", userId: "u1" }], LastEvaluatedKey: { campId: "c1", userId: "u1" } },
+      { Items: [{ campId: "c1", userId: "u2" }] },
+    ]);
+    const byCamp = await createCampMembersRepository(queryClient).listByCamp("c1");
+    expect(byCamp.map((m) => m.userId)).toEqual(["u1", "u2"]);
+  });
+
+  it("上限を超えたら黙って打ち切らず例外を投げる", async () => {
+    const { scanAll } = await import("../src/lib/dynamoPagination.js");
+    const { ScanCommand } = await import("@aws-sdk/lib-dynamodb");
+    const client = pagingClient([
+      { Items: [{ campId: "c1" }, { campId: "c2" }], LastEvaluatedKey: { campId: "c2" } },
+    ]);
+    await expect(
+      scanAll(client, ScanCommand, { TableName: "t" }, { maxItems: 1 })
+    ).rejects.toThrow(/上限/);
+  });
+});

@@ -7,6 +7,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { TABLE_NAMES } from "../lib/dynamoClient.js";
 import { batchWrite } from "../lib/batchWrite.js";
+import { scanAll, queryAll } from "../lib/dynamoPagination.js";
 
 export function createCampMembersRepository(documentClient) {
   const tableName = TABLE_NAMES.campMembers;
@@ -16,21 +17,15 @@ export function createCampMembersRepository(documentClient) {
     // 確認する必要があるためScanで全件取得する（既存のcampsRepository.list()と
     // 同様の設計方針。アプリの想定規模ではテーブル全件Scanで十分）。
     async list() {
-      const result = await documentClient.send(
-        new ScanCommand({ TableName: tableName })
-      );
-      return result.Items || [];
+      return scanAll(documentClient, ScanCommand, { TableName: tableName });
     },
 
     async listByCamp(campId) {
-      const result = await documentClient.send(
-        new QueryCommand({
-          TableName: tableName,
-          KeyConditionExpression: "campId = :campId",
-          ExpressionAttributeValues: { ":campId": campId },
-        })
-      );
-      return result.Items || [];
+      return queryAll(documentClient, QueryCommand, {
+        TableName: tableName,
+        KeyConditionExpression: "campId = :campId",
+        ExpressionAttributeValues: { ":campId": campId },
+      });
     },
 
     async get(campId, userId) {

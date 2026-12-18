@@ -317,6 +317,50 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
+  # セキュリティヘッダー（issue #662）。HSTS・nosniff・Referrer-Policy・
+  # フレーム埋め込み禁止はそのまま有効化し、CSPはまずReport-Onlyで出す。
+  # Googleログイン（accounts.google.comのスクリプト・フレーム）と
+  # API（execute-api）への接続を壊さないことを本番で確認してから、
+  # Content-Security-Policyへ切り替える（違反はブラウザのコンソールに出る）。
+  # style-srcの'unsafe-inline'はindex.htmlの初期ローディング表示の
+  # インライン<style>のためで、外部化したら外す。
+  FrontendSecurityHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub "camp-stock-frontend-security-headers-${AWS::AccountId}"
+        SecurityHeadersConfig:
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: true
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: strict-origin-when-cross-origin
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+        CustomHeadersConfig:
+          Items:
+            - Header: Content-Security-Policy-Report-Only
+              Value: >-
+                default-src 'self';
+                script-src 'self' https://accounts.google.com;
+                style-src 'self' 'unsafe-inline';
+                img-src 'self' data: blob:;
+                font-src 'self';
+                connect-src 'self' https://*.execute-api.ap-northeast-1.amazonaws.com https://accounts.google.com;
+                frame-src https://accounts.google.com;
+                worker-src 'self' blob:;
+                manifest-src 'self';
+                base-uri 'self';
+                form-action 'self';
+                frame-ancestors 'none';
+                object-src 'none'
+              Override: true
+
   FrontendDistribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -344,6 +388,7 @@ Resources:
           AllowedMethods: [GET, HEAD]
           CachedMethods: [GET, HEAD]
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # AWS managed: CachingOptimized
+          ResponseHeadersPolicyId: !Ref FrontendSecurityHeadersPolicy
 
 Outputs:
   ApiEndpoint:

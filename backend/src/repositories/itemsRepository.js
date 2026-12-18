@@ -6,6 +6,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { TABLE_NAMES } from "../lib/dynamoClient.js";
 import { updateAttributes } from "../lib/updateAttributes.js";
+import { scanAll } from "../lib/dynamoPagination.js";
 
 // documentClientを注入する関数ファクトリにすることで、本番はDynamoDBの
 // DocumentClient、テストはインメモリのfakeを渡して差し替えられるようにする。
@@ -13,11 +14,9 @@ export function createItemsRepository(documentClient) {
   const tableName = TABLE_NAMES.items;
 
   return {
+    // 1MBを超える分も欠落させないよう、LastEvaluatedKeyを辿って全件取る（#563）
     async list() {
-      const result = await documentClient.send(
-        new ScanCommand({ TableName: tableName })
-      );
-      return result.Items || [];
+      return scanAll(documentClient, ScanCommand, { TableName: tableName });
     },
 
     async get(itemId) {
