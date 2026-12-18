@@ -19,6 +19,7 @@ export default [
       "public/sw.js",
       "src/components/ServiceWorkerRegistration.jsx",
       "src/components/UpdateNotifier.jsx",
+      "src/components/updateVersionCheck.js",
       "src/components/formatBuildTime.js",
       "getAppVersionDefine.js",
       "e2e/fakeSessionToken.js",
