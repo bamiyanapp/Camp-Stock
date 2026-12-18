@@ -20,3 +20,10 @@
 # 依存更新の経路（共通設定の取り込み、サブモジュール）
 /renovate.json @bamiyanapp
 /dev-standards @bamiyanapp
+
+# インフラ・IAM・認証・CSP等（自動マージ方針で人の確認を残す範囲）
+/infra/ @bamiyanapp
+/backend/src/services/authService.js @bamiyanapp
+/backend/src/services/campAuthorization.js @bamiyanapp
+/backend/src/lib/googleAuth.js @bamiyanapp
+/frontend/src/auth/ @bamiyanapp
