@@ -42,6 +42,7 @@ export default defineConfig({
         "src/components/ErrorBoundary.jsx",
         "src/components/ServiceWorkerRegistration.jsx",
         "src/components/UpdateNotifier.jsx",
+        "src/components/updateVersionCheck.js",
         "src/common-theme.css",
       ],
     },

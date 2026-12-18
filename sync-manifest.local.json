@@ -3,6 +3,7 @@
     { "source": "shared/pwa/sw.js", "target": "frontend/public/sw.js" },
     { "source": "shared/pwa/ServiceWorkerRegistration.jsx", "target": "frontend/src/components/ServiceWorkerRegistration.jsx" },
     { "source": "shared/pwa/UpdateNotifier.jsx", "target": "frontend/src/components/UpdateNotifier.jsx" },
+    { "source": "shared/pwa/updateVersionCheck.js", "target": "frontend/src/components/updateVersionCheck.js" },
     { "source": "shared/ui/common-theme.css", "target": "frontend/src/common-theme.css" },
     { "source": "shared/ui/getAppVersionDefine.js", "target": "frontend/getAppVersionDefine.js" },
     { "source": "shared/ui/formatBuildTime.js", "target": "frontend/src/components/formatBuildTime.js" },
