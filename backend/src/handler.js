@@ -7,6 +7,7 @@ import { createItemsService } from "./services/itemsService.js";
 import { createCampsService } from "./services/campsService.js";
 import { createCampItemsService } from "./services/campItemsService.js";
 import { createCampMembersService } from "./services/campMembersService.js";
+import { createCampCreationService } from "./services/campCreationService.js";
 import { createRouter } from "./router.js";
 import { buildRoutes } from "./routes/index.js";
 import { createSessionAuthenticator } from "./lib/sessionToken.js";
@@ -51,7 +52,7 @@ export async function handler(event) {
   const campMembersRepository = createCampMembersRepository(documentClient);
 
   const itemsService = createItemsService(itemsRepository);
-  const campsService = createCampsService(campsRepository, campMembersRepository);
+  const campsService = createCampsService(campsRepository, campMembersRepository, campItemsRepository);
   const campItemsService = createCampItemsService({
     campsRepository,
     itemsRepository,
@@ -61,7 +62,9 @@ export async function handler(event) {
   const campMembersService = createCampMembersService({
     campsRepository,
     campMembersRepository,
+    campItemsRepository,
   });
+  const campCreationService = createCampCreationService({ campsService, campItemsService });
 
   const authService = createAuthService({
     googleClientId: process.env.GOOGLE_CLIENT_ID,
@@ -77,7 +80,7 @@ export async function handler(event) {
   });
 
   const router = createRouter(
-    buildRoutes({ itemsService, campsService, campItemsService, campMembersService, authService }),
+    buildRoutes({ itemsService, campsService, campCreationService, campItemsService, campMembersService, authService }),
     { authenticate }
   );
 

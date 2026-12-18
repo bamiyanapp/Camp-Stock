@@ -6,6 +6,7 @@ import {
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { TABLE_NAMES } from "../lib/dynamoClient.js";
+import { batchWrite } from "../lib/batchWrite.js";
 
 export function createCampMembersRepository(documentClient) {
   const tableName = TABLE_NAMES.campMembers;
@@ -44,6 +45,15 @@ export function createCampMembersRepository(documentClient) {
         new PutCommand({ TableName: tableName, Item: member })
       );
       return member;
+    },
+
+    // キャンプ削除時に参加者レコードをまとめて消す（issue #574）。
+    async deleteMany(keys) {
+      await batchWrite(
+        documentClient,
+        tableName,
+        keys.map((key) => ({ DeleteRequest: { Key: key } }))
+      );
     },
 
     async delete(campId, userId) {

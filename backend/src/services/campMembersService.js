@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { NotFoundError, ForbiddenError } from "../lib/errors.js";
+import { NotFoundError, ForbiddenError, ValidationError } from "../lib/errors.js";
 import { assertCampOwner, assertCampMember } from "./campAuthorization.js";
 
-export function createCampMembersService({ campsRepository, campMembersRepository }) {
+export function createCampMembersService({ campsRepository, campMembersRepository, campItemsRepository }) {
   return {
     // 所有者+参加者の一覧を返す。表示用の名前・メールは、キャンプ作成時
     // （所有者）・参加時（参加者）にそれぞれ捕捉した値をそのまま使う
@@ -48,6 +48,38 @@ export function createCampMembersService({ campsRepository, campMembersRepositor
         updatedAt: new Date().toISOString(),
       };
       return campsRepository.put(updated);
+    },
+
+    // 参加者の退出（本人）と除外（所有者）を1つの操作で扱う（issue #575）。
+    // 参加記録を先に削除して権限を止め、その後に担当者だった持ち物を
+    // 未割り当てへ戻す（存在しない担当者を指したままにしない）。
+    async removeMember(campId, targetUserId, requestingUserId) {
+      const camp = await campsRepository.get(campId);
+      if (!camp) {
+        throw new NotFoundError(`camp not found: ${campId}`);
+      }
+      const isOwner = (camp.ownerUserId || null) === (requestingUserId || null);
+      if (!isOwner && requestingUserId !== targetUserId) {
+        throw new ForbiddenError("only the camp owner or the member themselves can remove a member");
+      }
+      if ((camp.ownerUserId || null) === targetUserId) {
+        throw new ValidationError("the camp owner cannot leave; delete the camp instead");
+      }
+      const membership = await campMembersRepository.get(campId, targetUserId);
+      if (!membership) {
+        throw new NotFoundError(`camp member not found: ${targetUserId}`);
+      }
+      await campMembersRepository.delete(campId, targetUserId);
+      if (campItemsRepository) {
+        const campItems = await campItemsRepository.listByCamp(campId);
+        await Promise.all(
+          campItems
+            .filter((ci) => ci.assignedUserId === targetUserId)
+            .map((ci) =>
+              campItemsRepository.updateAttributes(campId, ci.itemId, { assignedUserId: null })
+            )
+        );
+      }
     },
 
     // 招待トークンを持つ認証済みユーザーをキャンプへ参加させる。

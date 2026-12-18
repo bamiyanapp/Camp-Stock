@@ -19,7 +19,7 @@ function validateInput({ name, date, vehicleType }) {
   return validated;
 }
 
-export function createCampsService(campsRepository, campMembersRepository) {
+export function createCampsService(campsRepository, campMembersRepository, campItemsRepository) {
   return {
     // 自分が所有者のキャンプに加え、招待リンクで参加済みのキャンプも一覧に含める。
     async list(userId) {
@@ -95,12 +95,26 @@ export function createCampsService(campsRepository, campMembersRepository) {
     },
 
     // キャンプの削除は所有者のみ許可する（参加者は不可）。
+    // 子レコード（持ち物状態・参加者）を先に消し、最後にキャンプ本体を
+    // 消す（issue #574）。途中で失敗してもキャンプ本体が残るため、
+    // 利用者は一覧から再度削除できる。逆順だと孤立レコードへ到達する
+    // 手段が無くなる。
     async remove(campId, ownerUserId) {
       const existing = await campsRepository.get(campId);
       if (!existing) {
         throw new NotFoundError(`camp not found: ${campId}`);
       }
       assertCampOwner(existing, ownerUserId);
+      if (campItemsRepository) {
+        const campItems = await campItemsRepository.listByCamp(campId);
+        await campItemsRepository.deleteMany(
+          campItems.map((ci) => ({ campId: ci.campId, itemId: ci.itemId }))
+        );
+      }
+      const members = await campMembersRepository.listByCamp(campId);
+      await campMembersRepository.deleteMany(
+        members.map((m) => ({ campId: m.campId, userId: m.userId }))
+      );
       await campsRepository.delete(campId);
     },
   };

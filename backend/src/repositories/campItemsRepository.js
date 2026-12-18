@@ -6,6 +6,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { TABLE_NAMES } from "../lib/dynamoClient.js";
 import { updateAttributes } from "../lib/updateAttributes.js";
+import { batchWrite } from "../lib/batchWrite.js";
 
 export function createCampItemsRepository(documentClient) {
   const tableName = TABLE_NAMES.campItems;
@@ -64,6 +65,25 @@ export function createCampItemsRepository(documentClient) {
         }
         throw error;
       }
+    },
+
+    // キャンプ作成時の初期化（seed）用の一括書き込み（issue #574）。
+    async putMany(campItems) {
+      await batchWrite(
+        documentClient,
+        tableName,
+        campItems.map((campItem) => ({ PutRequest: { Item: campItem } }))
+      );
+      return campItems;
+    },
+
+    // キャンプ削除時に子レコードをまとめて消す（issue #574）。
+    async deleteMany(keys) {
+      await batchWrite(
+        documentClient,
+        tableName,
+        keys.map((key) => ({ DeleteRequest: { Key: key } }))
+      );
     },
 
     async delete(campId, itemId) {

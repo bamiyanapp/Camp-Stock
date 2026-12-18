@@ -5,6 +5,7 @@ import { requireString, requireBoolean } from "../lib/validation.js";
 export function buildRoutes({
   itemsService,
   campsService,
+  campCreationService,
   campItemsService,
   campMembersService,
   authService,
@@ -89,12 +90,12 @@ export function buildRoutes({
       method: "POST",
       path: "/camps",
       handler: async ({ body, user }) => {
-        const camp = await campsService.create(body, user?.userId, {
+        // 作成＋seed＋失敗時の補償はcampCreationServiceに閉じる（issue #574）。
+        const camp = await campCreationService.create(body, user?.userId, {
           name: user?.name,
           email: user?.email,
           picture: user?.picture,
         });
-        await campItemsService.seedAllMatchingItems(camp.campId);
         return { statusCode: 201, body: camp };
       },
     },
@@ -140,6 +141,15 @@ export function buildRoutes({
         statusCode: 200,
         body: await campMembersService.listMembers(params.campId, user?.userId),
       }),
+    },
+    {
+      // 退出（本人）・除外（所有者）。issue #575。
+      method: "DELETE",
+      path: "/camps/{campId}/members/{userId}",
+      handler: async ({ params, user }) => {
+        await campMembersService.removeMember(params.campId, params.userId, user?.userId);
+        return { statusCode: 204, body: null };
+      },
     },
     {
       method: "POST",

@@ -66,6 +66,9 @@ export function createInMemoryCampMembersRepository(initialMembers = []) {
     async delete(campId, userId) {
       members.delete(key(campId, userId));
     },
+    async deleteMany(keys) {
+      for (const k of keys) members.delete(key(k.campId, k.userId));
+    },
   };
 }
 
@@ -103,6 +106,13 @@ export function createInMemoryCampItemsRepository(initialCampItems = []) {
     },
     async delete(campId, itemId) {
       campItems.delete(key(campId, itemId));
+    },
+    async putMany(items) {
+      for (const item of items) campItems.set(key(item.campId, item.itemId), item);
+      return items;
+    },
+    async deleteMany(keys) {
+      for (const k of keys) campItems.delete(key(k.campId, k.itemId));
     },
   };
 }

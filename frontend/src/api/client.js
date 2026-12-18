@@ -86,6 +86,8 @@ export const api = {
   deleteCamp: (campId) => request(`/camps/${campId}`, { method: "DELETE" }),
 
   listCampMembers: (campId) => request(`/camps/${campId}/members`),
+  removeCampMember: (campId, userId) =>
+    request(`/camps/${campId}/members/${encodeURIComponent(userId)}`, { method: "DELETE" }),
   regenerateCampInviteToken: (campId) =>
     request(`/camps/${campId}/invite-token`, { method: "POST" }),
   joinCamp: (inviteToken) =>

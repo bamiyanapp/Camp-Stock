@@ -5,6 +5,7 @@ import { createItemsService } from "../src/services/itemsService.js";
 import { createCampsService } from "../src/services/campsService.js";
 import { createCampItemsService } from "../src/services/campItemsService.js";
 import { createCampMembersService } from "../src/services/campMembersService.js";
+import { createCampCreationService } from "../src/services/campCreationService.js";
 import {
   createInMemoryItemsRepository,
   createInMemoryCampsRepository,
@@ -23,7 +24,7 @@ function setupRoutes({ authService } = {}) {
   const campMembersRepository = createInMemoryCampMembersRepository();
 
   const itemsService = createItemsService(itemsRepository);
-  const campsService = createCampsService(campsRepository, campMembersRepository);
+  const campsService = createCampsService(campsRepository, campMembersRepository, campItemsRepository);
   const campItemsService = createCampItemsService({
     itemsRepository,
     campsRepository,
@@ -33,11 +34,15 @@ function setupRoutes({ authService } = {}) {
   const campMembersService = createCampMembersService({
     campsRepository,
     campMembersRepository,
+    campItemsRepository,
   });
+
+  const campCreationService = createCampCreationService({ campsService, campItemsService });
 
   return buildRoutes({
     itemsService,
     campsService,
+    campCreationService,
     campItemsService,
     campMembersService,
     authService,
