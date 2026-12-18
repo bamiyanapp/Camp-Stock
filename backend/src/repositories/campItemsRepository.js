@@ -5,6 +5,7 @@ import {
   QueryCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { TABLE_NAMES } from "../lib/dynamoClient.js";
+import { updateAttributes } from "../lib/updateAttributes.js";
 
 export function createCampItemsRepository(documentClient) {
   const tableName = TABLE_NAMES.campItems;
@@ -33,6 +34,36 @@ export function createCampItemsRepository(documentClient) {
         new PutCommand({ TableName: tableName, Item: campItem })
       );
       return campItem;
+    },
+
+    // 属性単位の条件付き更新（issue #573）。対象が無ければnull。
+    async updateAttributes(campId, itemId, attributes) {
+      return updateAttributes(documentClient, {
+        tableName,
+        key: { campId, itemId },
+        keyAttribute: "campId",
+        attributes,
+      });
+    },
+
+    // 既に存在する場合は何もせず既存を維持する（setUsed(true)の二重実行で
+    // packed・担当者が初期化されないようにする、issue #573）。
+    async putIfAbsent(campItem) {
+      try {
+        await documentClient.send(
+          new PutCommand({
+            TableName: tableName,
+            Item: campItem,
+            ConditionExpression: "attribute_not_exists(campId)",
+          })
+        );
+        return campItem;
+      } catch (error) {
+        if (error?.name === "ConditionalCheckFailedException") {
+          return this.get(campItem.campId, campItem.itemId);
+        }
+        throw error;
+      }
     },
 
     async delete(campId, itemId) {

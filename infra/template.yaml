@@ -71,7 +71,12 @@ Resources:
 
   ItemsTable:
     Type: AWS::DynamoDB::Table
+    # 誤削除・置換でデータを失わないための保護（issue #578）。
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
       TableName: camp-stock-items
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
@@ -83,7 +88,12 @@ Resources:
 
   CampsTable:
     Type: AWS::DynamoDB::Table
+    # 誤削除・置換でデータを失わないための保護（issue #578）。
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
       TableName: camp-stock-camps
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
@@ -95,7 +105,12 @@ Resources:
 
   CampItemsTable:
     Type: AWS::DynamoDB::Table
+    # 誤削除・置換でデータを失わないための保護（issue #578）。
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
       TableName: camp-stock-camp-items
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
@@ -111,7 +126,12 @@ Resources:
 
   CampMembersTable:
     Type: AWS::DynamoDB::Table
+    # 誤削除・置換でデータを失わないための保護（issue #578）。
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
       TableName: camp-stock-camp-members
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
@@ -125,10 +145,27 @@ Resources:
         - AttributeName: userId
           KeyType: RANGE
 
+  # ログ保持期間（issue #578）。既存の自動作成ロググループ
+  # （/aws/lambda/camp-stock-api）と同名にするとスタック更新が失敗する
+  # ため、新しい名前のロググループを定義してLoggingConfigで指定する。
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /camp-stock/api
+      RetentionInDays: 90
+
+  OpsAlertLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /camp-stock/ops-alert
+      RetentionInDays: 90
+
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: camp-stock-api
+      LoggingConfig:
+        LogGroup: !Ref ApiLogGroup
       CodeUri: ../backend
       Handler: src/handler.handler
       Policies:
@@ -229,6 +266,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: camp-stock-ops-alert
+      LoggingConfig:
+        LogGroup: !Ref OpsAlertLogGroup
       CodeUri: ../backend
       Handler: src/opsAlertLambda.handler
       Environment:

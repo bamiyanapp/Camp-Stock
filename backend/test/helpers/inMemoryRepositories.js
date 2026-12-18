@@ -11,6 +11,14 @@ export function createInMemoryItemsRepository(initialItems = []) {
       items.set(item.itemId, item);
       return item;
     },
+    // 本番実装と同じ契約: 対象が無ければnull、あれば属性だけをマージする。
+    async updateAttributes(itemId, attributes) {
+      const existing = items.get(itemId);
+      if (!existing) return null;
+      const updated = { ...existing, ...attributes, updatedAt: new Date().toISOString() };
+      items.set(itemId, updated);
+      return updated;
+    },
     async delete(itemId) {
       items.delete(itemId);
     },
@@ -77,6 +85,19 @@ export function createInMemoryCampItemsRepository(initialCampItems = []) {
       return campItems.get(key(campId, itemId)) || null;
     },
     async put(campItem) {
+      campItems.set(key(campItem.campId, campItem.itemId), campItem);
+      return campItem;
+    },
+    async updateAttributes(campId, itemId, attributes) {
+      const existing = campItems.get(key(campId, itemId));
+      if (!existing) return null;
+      const updated = { ...existing, ...attributes, updatedAt: new Date().toISOString() };
+      campItems.set(key(campId, itemId), updated);
+      return updated;
+    },
+    async putIfAbsent(campItem) {
+      const existing = campItems.get(key(campItem.campId, campItem.itemId));
+      if (existing) return existing;
       campItems.set(key(campItem.campId, campItem.itemId), campItem);
       return campItem;
     },

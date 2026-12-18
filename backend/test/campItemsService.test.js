@@ -315,3 +315,68 @@ describe("campItemsService", () => {
     expect(list.every((r) => r.assignedUserId === null)).toBe(true);
   });
 });
+
+describe("campItemsService 同時操作（issue #573）", () => {
+  it("packed更新と担当者更新を続けて実行しても両方の値が残る", async () => {
+    const itemsRepository = createInMemoryItemsRepository([
+      { itemId: "item-1", name: "テント", vehicleType: "car" },
+    ]);
+    const campsRepository = createInMemoryCampsRepository([
+      { campId: "camp-1", vehicleType: "car", ownerUserId: "user-1" },
+    ]);
+    const campItemsRepository = createInMemoryCampItemsRepository();
+    const campMembersRepository = createInMemoryCampMembersRepository();
+    const service = createCampItemsService({
+      itemsRepository,
+      campsRepository,
+      campItemsRepository,
+      campMembersRepository,
+    });
+    await service.setUsed("camp-1", "item-1", true, "user-1");
+    // 互いに古いレコードを読んだ後の更新を模すため、属性単位更新である
+    // ことを、片方ずつの更新後に他方が残ることで確認する。
+    await service.setPacked("camp-1", "item-1", true, "user-1");
+    const result = await service.setAssignee("camp-1", "item-1", "user-1", "user-1");
+    expect(result.packed).toBe(true);
+    expect(result.assignedUserId).toBe("user-1");
+    const stored = await campItemsRepository.get("camp-1", "item-1");
+    expect(stored.packed).toBe(true);
+    expect(stored.assignedUserId).toBe("user-1");
+  });
+
+  it("setUsed(true)を2回呼んでもpackedと担当者が保持される", async () => {
+    const itemsRepository = createInMemoryItemsRepository([
+      { itemId: "item-1", name: "テント", vehicleType: "car" },
+    ]);
+    const campsRepository = createInMemoryCampsRepository([
+      { campId: "camp-1", vehicleType: "car", ownerUserId: "user-1" },
+    ]);
+    const campItemsRepository = createInMemoryCampItemsRepository();
+    const service = createCampItemsService({
+      itemsRepository,
+      campsRepository,
+      campItemsRepository,
+      campMembersRepository: createInMemoryCampMembersRepository(),
+    });
+    await service.setUsed("camp-1", "item-1", true, "user-1");
+    await service.setPacked("camp-1", "item-1", true, "user-1");
+    await service.setAssignee("camp-1", "item-1", "user-1", "user-1");
+    const result = await service.setUsed("camp-1", "item-1", true, "user-1");
+    expect(result.packed).toBe(true);
+    expect(result.assignedUserId).toBe("user-1");
+  });
+
+  it("存在しないレコードへのsetAssigneeはNotFoundErrorになる", async () => {
+    const service = createCampItemsService({
+      itemsRepository: createInMemoryItemsRepository([]),
+      campsRepository: createInMemoryCampsRepository([
+        { campId: "camp-1", vehicleType: "car", ownerUserId: "user-1" },
+      ]),
+      campItemsRepository: createInMemoryCampItemsRepository(),
+      campMembersRepository: createInMemoryCampMembersRepository(),
+    });
+    await expect(
+      service.setAssignee("camp-1", "missing", null, "user-1")
+    ).rejects.toThrow(/not marked as used/);
+  });
+});

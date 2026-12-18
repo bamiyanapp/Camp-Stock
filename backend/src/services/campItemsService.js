@@ -67,10 +67,10 @@ export function createCampItemsService({
       // （issue #221）。もう一方の移動手段側の実績には影響しない。
       const defaultUsedField = defaultUsedFieldFor(camp.vehicleType);
       if (item[defaultUsedField] !== used) {
-        await itemsRepository.put({
-          ...item,
+        // 属性単位の更新にする（issue #573）。レコード全体を書き戻すと、
+        // 同時に行われたマスタ編集（名前の変更等）を古い値で上書きする。
+        await itemsRepository.updateAttributes(itemId, {
           [defaultUsedField]: used,
-          updatedAt: new Date().toISOString(),
         });
       }
 
@@ -79,27 +79,24 @@ export function createCampItemsService({
         return { campId, itemId, used: false, packed: false, assignedUserId: null };
       }
 
-      const existing = await campItemsRepository.get(campId, itemId);
-      if (existing) {
-        return {
-          campId,
-          itemId,
-          used: true,
-          packed: Boolean(existing.packed),
-          assignedUserId: existing.assignedUserId || null,
-        };
-      }
+      // putIfAbsentで、二重実行や同時実行でも既存のpacked・担当者を
+      // 初期化しない（issue #573）。
       const now = new Date().toISOString();
-      const campItem = {
+      const campItem = await campItemsRepository.putIfAbsent({
         campId,
         itemId,
         packed: false,
         assignedUserId: null,
         addedAt: now,
         updatedAt: now,
+      });
+      return {
+        campId,
+        itemId,
+        used: true,
+        packed: Boolean(campItem.packed),
+        assignedUserId: campItem.assignedUserId || null,
       };
-      await campItemsRepository.put(campItem);
-      return { campId, itemId, used: true, packed: false, assignedUserId: null };
     },
 
     // 新しいキャンプ作成直後に呼び出し、移動手段が対応する持ち物マスタのうち
@@ -140,18 +137,16 @@ export function createCampItemsService({
         throw new NotFoundError(`camp not found: ${campId}`);
       }
       await assertCampMember(camp, userId, campMembersRepository);
-      const existing = await campItemsRepository.get(campId, itemId);
-      if (!existing) {
+      // 属性単位の条件付き更新（issue #573）。「今回使う」から外された
+      // 直後のレコードを復活させず、担当者の同時更新も消さない。
+      const updated = await campItemsRepository.updateAttributes(campId, itemId, {
+        packed: Boolean(packed),
+      });
+      if (!updated) {
         throw new NotFoundError(
           `item is not marked as used for this camp: ${itemId}`
         );
       }
-      const updated = {
-        ...existing,
-        packed: Boolean(packed),
-        updatedAt: new Date().toISOString(),
-      };
-      await campItemsRepository.put(updated);
       return {
         campId,
         itemId,
@@ -179,18 +174,14 @@ export function createCampItemsService({
           `assigned user is not a member of this camp: ${assignedUserId}`
         );
       }
-      const existing = await campItemsRepository.get(campId, itemId);
-      if (!existing) {
+      const updated = await campItemsRepository.updateAttributes(campId, itemId, {
+        assignedUserId: assignedUserId || null,
+      });
+      if (!updated) {
         throw new NotFoundError(
           `item is not marked as used for this camp: ${itemId}`
         );
       }
-      const updated = {
-        ...existing,
-        assignedUserId: assignedUserId || null,
-        updatedAt: new Date().toISOString(),
-      };
-      await campItemsRepository.put(updated);
       return {
         campId,
         itemId,
