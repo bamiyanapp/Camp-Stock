@@ -1,3 +1,10 @@
+## [1.47.2](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.1...v1.47.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **frontend:** APIパスへ埋め込むIDをすべて符号化して経路が変わらないようにする ([#662](https://github.com/bamiyanapp/Camp-Stock/issues/662)) ([#711](https://github.com/bamiyanapp/Camp-Stock/issues/711)) ([9b43cb4](https://github.com/bamiyanapp/Camp-Stock/commit/9b43cb43b3abe9eb729c2f7bd0cc32b2d42cd87e))
+
 ## [1.47.1](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.0...v1.47.1) (2026-12-18)
 
 
