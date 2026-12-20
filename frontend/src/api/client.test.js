@@ -204,6 +204,19 @@ describe("api client", () => {
     );
   });
 
+  it("パスへ埋め込むIDは符号化し、経路を変えない", async () => {
+    mockFetchOnce(200, { campId: "a/b" });
+    await api.getCamp("a/b?x=1");
+    expect(fetch).toHaveBeenCalledWith("/camps/a%2Fb%3Fx%3D1", expect.objectContaining({}));
+
+    mockFetchOnce(200, { itemId: "i 1" });
+    await api.setCampItemUsed("c/1", "i 1", true);
+    expect(fetch).toHaveBeenLastCalledWith(
+      "/camps/c%2F1/items/i%201",
+      expect.objectContaining({ method: "PUT" })
+    );
+  });
+
   it("通信失敗時はcode NETWORKのApiErrorを投げる", async () => {
     global.fetch = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
     await expect(api.listItems()).rejects.toMatchObject({ code: "NETWORK", status: 0 });

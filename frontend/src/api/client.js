@@ -1,5 +1,9 @@
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
+// パスへ埋め込むIDは符号化する（removeCampMemberのuserIdだけ符号化済みだったのを
+// 全パラメータへ揃える。IDに「/」や「?」が混ざっても経路が変わらないようにする）
+const seg = (value) => encodeURIComponent(value);
+
 // issue #576: 機械可読なcodeとstatusを保持し、表示文言はerrorMessages.jsで決める。
 export class ApiError extends Error {
   constructor(message, { code, status } = {}) {
@@ -75,37 +79,37 @@ export const api = {
   listItems: () => request("/items"),
   createItem: (item) => request("/items", { method: "POST", body: JSON.stringify(item) }),
   updateItem: (itemId, item) =>
-    request(`/items/${itemId}`, { method: "PUT", body: JSON.stringify(item) }),
-  deleteItem: (itemId) => request(`/items/${itemId}`, { method: "DELETE" }),
+    request(`/items/${seg(itemId)}`, { method: "PUT", body: JSON.stringify(item) }),
+  deleteItem: (itemId) => request(`/items/${seg(itemId)}`, { method: "DELETE" }),
 
   listCamps: () => request("/camps"),
   createCamp: (camp) => request("/camps", { method: "POST", body: JSON.stringify(camp) }),
-  getCamp: (campId) => request(`/camps/${campId}`),
+  getCamp: (campId) => request(`/camps/${seg(campId)}`),
   updateCamp: (campId, camp) =>
-    request(`/camps/${campId}`, { method: "PUT", body: JSON.stringify(camp) }),
-  deleteCamp: (campId) => request(`/camps/${campId}`, { method: "DELETE" }),
+    request(`/camps/${seg(campId)}`, { method: "PUT", body: JSON.stringify(camp) }),
+  deleteCamp: (campId) => request(`/camps/${seg(campId)}`, { method: "DELETE" }),
 
-  listCampMembers: (campId) => request(`/camps/${campId}/members`),
+  listCampMembers: (campId) => request(`/camps/${seg(campId)}/members`),
   removeCampMember: (campId, userId) =>
-    request(`/camps/${campId}/members/${encodeURIComponent(userId)}`, { method: "DELETE" }),
+    request(`/camps/${seg(campId)}/members/${seg(userId)}`, { method: "DELETE" }),
   regenerateCampInviteToken: (campId) =>
-    request(`/camps/${campId}/invite-token`, { method: "POST" }),
+    request(`/camps/${seg(campId)}/invite-token`, { method: "POST" }),
   joinCamp: (inviteToken) =>
     request("/camps/join", { method: "POST", body: JSON.stringify({ inviteToken }) }),
 
-  listCampItems: (campId) => request(`/camps/${campId}/items`),
+  listCampItems: (campId) => request(`/camps/${seg(campId)}/items`),
   setCampItemUsed: (campId, itemId, used) =>
-    request(`/camps/${campId}/items/${itemId}`, {
+    request(`/camps/${seg(campId)}/items/${seg(itemId)}`, {
       method: "PUT",
       body: JSON.stringify({ used }),
     }),
   setCampItemPacked: (campId, itemId, packed) =>
-    request(`/camps/${campId}/items/${itemId}`, {
+    request(`/camps/${seg(campId)}/items/${seg(itemId)}`, {
       method: "PUT",
       body: JSON.stringify({ packed }),
     }),
   setCampItemAssignee: (campId, itemId, assignedUserId) =>
-    request(`/camps/${campId}/items/${itemId}`, {
+    request(`/camps/${seg(campId)}/items/${seg(itemId)}`, {
       method: "PUT",
       body: JSON.stringify({ assignedUserId }),
     }),
