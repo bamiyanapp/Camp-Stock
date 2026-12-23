@@ -1,3 +1,10 @@
+## [1.47.3](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.2...v1.47.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **frontend:** エラーcodeがconstructor等のとき文言でない値を返さない ([#723](https://github.com/bamiyanapp/Camp-Stock/issues/723)) ([cafd32d](https://github.com/bamiyanapp/Camp-Stock/commit/cafd32df4c7d825935fc6053f112fa7704707f56)), closes [#662](https://github.com/bamiyanapp/Camp-Stock/issues/662)
+
 ## [1.47.2](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.1...v1.47.2) (2026-12-20)
 
 
