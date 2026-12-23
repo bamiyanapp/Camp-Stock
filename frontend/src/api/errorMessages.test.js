@@ -15,6 +15,13 @@ describe("toUserMessage", () => {
     expect(toUserMessage({ code })).toBe(expected);
   });
 
+  it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
+    "継承プロパティ名のcode %s でも既定文言を返す",
+    (code) => {
+      expect(toUserMessage({ code })).toBe("エラーが発生しました。時間をおいて再度お試しください。");
+    },
+  );
+
   it("codeの無いエラーでも内部messageを出さない", () => {
     expect(toUserMessage(new Error("camp not found: secret-id"))).not.toContain("secret-id");
   });
