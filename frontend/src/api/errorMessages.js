@@ -9,5 +9,9 @@ const MESSAGES = {
 };
 
 export function toUserMessage(error) {
-  return MESSAGES[error?.code] || "エラーが発生しました。時間をおいて再度お試しください。";
+  // codeが"constructor"や"toString"等だとObject.prototypeの継承プロパティを
+  // 拾って文言でない値（関数）を返してしまうため、自前のキーだけを見る（#662）
+  const code = error?.code;
+  return (typeof code === "string" && Object.hasOwn(MESSAGES, code) && MESSAGES[code]) ||
+    "エラーが発生しました。時間をおいて再度お試しください。";
 }
