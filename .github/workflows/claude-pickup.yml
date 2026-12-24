@@ -20,8 +20,7 @@ jobs:
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.251.0
     with:
       node_version: "22"
-      # dev-standardsはsubmoduleのため、npm ciの前に取得する（symlink共有物の検査に必要）
-      setup_command: git submodule update --init --depth 1 && npm ci && npm ci --prefix frontend && npm ci --prefix backend
+      setup_command: npm ci && npm ci --prefix frontend && npm ci --prefix backend
       check_tools: Bash(npm run lint --prefix frontend:*),Bash(npm run lint --prefix backend:*),Bash(npm test --prefix frontend:*),Bash(npm test --prefix backend:*)
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
