@@ -1,3 +1,10 @@
+# [1.49.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.48.1...v1.49.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** 自動着手のPRをCIが正常になるまで見届けるclaude-pr-watchを導入する ([#743](https://github.com/bamiyanapp/Camp-Stock/issues/743)) ([7aff63a](https://github.com/bamiyanapp/Camp-Stock/commit/7aff63a2f306a7f5c115a9349b616f27d418ced4)), closes [#742](https://github.com/bamiyanapp/Camp-Stock/issues/742)
+
 ## [1.48.1](https://github.com/bamiyanapp/Camp-Stock/compare/v1.48.0...v1.48.1) (2026-12-24)
 
 
