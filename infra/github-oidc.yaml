@@ -1,0 +1,234 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Camp Stock - GitHub ActionsがOIDCでAWSへデプロイするためのIAMロール（issue #590）
+
+# アプリ本体（template.yaml、スタック名camp-stock）とは別のスタック
+# （camp-stock-github-oidc）としてデプロイする。本体に含めると、ロールの作成に
+# 失敗したときにアプリのデプロイまで巻き戻るため。手順はREADME「OIDC認証への移行」を参照。
+
+Parameters:
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: >-
+      GitHub用のOIDCプロバイダーを作るか。1つのAWSアカウントに1つしか作れないため、
+      他のプロダクトが作成済みの場合はfalseにする
+  GitHubSubject:
+    Type: String
+    # このリポジトリのsubは、所有者とリポジトリのIDを含む形式である
+    # （GitHub APIのactions/oidc/customization/subで、use_immutable_subject: trueを確認済み）。
+    # IDの無い「repo:bamiyanapp/Camp-Stock:...」では一致せず、認証に失敗する。
+    Default: repo:bamiyanapp@36719508/Camp-Stock@1332437596:ref:refs/heads/main
+    Description: ロールの引き受けを許可する、GitHub ActionsのOIDCトークンのsub（mainブランチのみ）
+
+Conditions:
+  ShouldCreateOidcProvider: !Equals [!Ref CreateOidcProvider, "true"]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: ShouldCreateOidcProvider
+    # 他のプロダクトも同じプロバイダーを使い得るため、このスタックを消しても残す。
+    # 初回作成に失敗したときだけは消す（残ると、再実行が「作成済み」で失敗する）。
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: camp-stock-github-deploy
+      Description: GitHub Actions (bamiyanapp/Camp-Stock, main) deploy role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - ShouldCreateOidcProvider
+                - !Ref GitHubOidcProvider
+                - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubject
+      # cd.yml（sam deploy・S3同期・CloudFrontのキャッシュ無効化）とseed-items.yml
+      # （持ち物マスタの投入）が使う範囲だけを許可する。template.yamlへ新しい種類の
+      # リソースを足すときは、ここへの追加も必要になる。
+      Policies:
+        - PolicyName: camp-stock-deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: AppStack
+                Effect: Allow
+                Action: cloudformation:*
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/camp-stock/*"
+              - Sid: SamTransform
+                Effect: Allow
+                Action: cloudformation:CreateChangeSet
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:aws:transform/Serverless-2016-10-31"
+              - Sid: SamManagedStack
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/aws-sam-cli-managed-default/*"
+              # リソースを限定できない、または作成前にARNが決まらない参照系
+              - Sid: ReadOnlyWithoutResourceScope
+                Effect: Allow
+                Action:
+                  - cloudformation:GetTemplateSummary
+                  - cloudformation:ValidateTemplate
+                  - cloudwatch:DescribeAlarms
+                  - logs:DescribeLogGroups
+                  - sns:GetSubscriptionAttributes
+                Resource: "*"
+              - Sid: SamArtifactBucket
+                Effect: Allow
+                Action:
+                  - s3:GetBucketLocation
+                  - s3:ListBucket
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - s3:PutObject
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:s3:::aws-sam-cli-managed-default-*"
+              - Sid: FrontendBucket
+                Effect: Allow
+                Action: s3:*
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:s3:::camp-stock-frontend-${AWS::AccountId}"
+                  - !Sub "arn:${AWS::Partition}:s3:::camp-stock-frontend-${AWS::AccountId}/*"
+              - Sid: Functions
+                Effect: Allow
+                Action: lambda:*
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:camp-stock-*"
+              - Sid: HttpApi
+                Effect: Allow
+                Action: apigateway:*
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis"
+                  - !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/*"
+                  - !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/*"
+              # テーブルの削除（DeleteTable）は、データ保護のため許可しない
+              - Sid: Tables
+                Effect: Allow
+                Action:
+                  - dynamodb:CreateTable
+                  - dynamodb:UpdateTable
+                  - dynamodb:Describe*
+                  - dynamodb:List*
+                  - dynamodb:GetResourcePolicy
+                  - dynamodb:UpdateContinuousBackups
+                  - dynamodb:UpdateTimeToLive
+                  - dynamodb:TagResource
+                  - dynamodb:UntagResource
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/camp-stock-*"
+              - Sid: SeedItems
+                Effect: Allow
+                Action: dynamodb:PutItem
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/camp-stock-items"
+              - Sid: OpsAlertTopic
+                Effect: Allow
+                Action: sns:*
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:camp-stock-*"
+              - Sid: Alarms
+                Effect: Allow
+                Action:
+                  - cloudwatch:PutMetricAlarm
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:ListTagsForResource
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:camp-stock-*"
+              - Sid: LogGroups
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:DeleteLogGroup
+                  - logs:PutRetentionPolicy
+                  - logs:DeleteRetentionPolicy
+                  - logs:DescribeIndexPolicies
+                  - logs:GetDataProtectionPolicy
+                  - logs:ListTagsForResource
+                  - logs:TagResource
+                  - logs:UntagResource
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/camp-stock/*"
+              # CloudFrontのIDは自動採番で、名前では限定できない
+              - Sid: Cdn
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateDistribution
+                  - cloudfront:GetDistribution
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:UpdateDistribution
+                  - cloudfront:CreateInvalidation
+                  - cloudfront:GetInvalidation
+                  - cloudfront:CreateOriginAccessControl
+                  - cloudfront:GetOriginAccessControl
+                  - cloudfront:GetOriginAccessControlConfig
+                  - cloudfront:UpdateOriginAccessControl
+                  - cloudfront:CreateResponseHeadersPolicy
+                  - cloudfront:GetResponseHeadersPolicy
+                  - cloudfront:GetResponseHeadersPolicyConfig
+                  - cloudfront:UpdateResponseHeadersPolicy
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:TagResource
+                  - cloudfront:UntagResource
+                Resource: "*"
+              # SAMが作るLambda実行ロール（camp-stock-ApiFunctionRole-xxxx等）だけを対象にする。
+              # camp-stock-*にすると、このデプロイ用ロール自身の権限も書き換えられてしまう
+              - Sid: FunctionRoles
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:UpdateRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:PutRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:TagRole
+                  - iam:UntagRole
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/camp-stock-*FunctionRole-*"
+              - Sid: AttachLambdaBasicPolicyOnly
+                Effect: Allow
+                Action:
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/camp-stock-*FunctionRole-*"
+                Condition:
+                  ArnEquals:
+                    iam:PolicyARN: !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              - Sid: PassFunctionRolesToLambda
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/camp-stock-*FunctionRole-*"
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: lambda.amazonaws.com
+
+Outputs:
+  DeployRoleArn:
+    Description: GitHubのVariables（AWS_DEPLOY_ROLE_ARN）へ登録する値
+    Value: !GetAtt DeployRole.Arn

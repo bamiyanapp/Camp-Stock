@@ -129,6 +129,32 @@ ITEMS_TABLE_NAME=camp-stock-items node seed/seed-items.js
 
 IAMユーザーには、CloudFormation・Lambda・API Gateway・DynamoDB・S3・CloudFront・IAM（Lambda実行ロール作成用）への権限が必要。リージョンは`.github/workflows/cd.yml`の`AWS_REGION`（既定: `ap-northeast-1`）で変更できる。
 
+### OIDC認証への移行
+
+長期アクセスキーをやめ、GitHub ActionsのOIDCで一時的な認証情報を使う構成へ移行中である（issue #590）。
+IAMロールは`infra/github-oidc.yaml`で定義し、アプリ本体とは別のスタック`camp-stock-github-oidc`として作る。
+
+workflowの変更は`.github/pending-workflow-patches/`にパッチで置いている。次の順に、1つずつ別のPRで適用する。
+
+1. `590-1-setup.patch`を適用し、mainへマージする
+2. GitHubのActionsタブで`Setup AWS OIDC role`を開き、「Run workflow」を押す。ロールの作成と、OIDCでの認証確認が行われる
+3. 実行結果のJob Summaryに出る値を、GitHubのVariablesへ`AWS_DEPLOY_ROLE_ARN`の名前で登録する
+4. `590-2-switch.patch`を適用し、mainへマージする。CDと`Seed items master data`の認証が、OIDCへ切り替わる
+5. OIDCでのCDの成功を確かめる。その後、`Setup AWS OIDC role`のworkflowと、このリポジトリのアクセスキーのSecretsを削除する
+
+順番を入れ替えると、CDが認証に失敗する。
+4のあとのCDが権限不足で失敗した場合は、4のPRを取り消すと、アクセスキーでのデプロイへ戻る。
+不足した権限を`infra/github-oidc.yaml`へ足し、2からやり直す。
+
+2が権限不足で失敗する場合は、既存のIAMユーザーに、OIDCプロバイダーやロールを作る権限が無い。
+その場合は、AWSコンソールのCloudFormation（東京リージョン）で、`infra/github-oidc.yaml`からスタックを作る。
+スタック名は`camp-stock-github-oidc`とする。
+同じAWSアカウントに`token.actions.githubusercontent.com`のプロバイダーが既にあれば、`CreateOidcProvider`を`false`にする。
+登録する値は、スタックの出力`DeployRoleArn`である。
+
+ロールを引き受けられるのは、このリポジトリのmainブランチで動くworkflowだけである。
+`infra/template.yaml`へ新しい種類のAWSリソースを足すときは、ロールの権限の追加も必要になる。
+
 ### 手動デプロイ（ローカル/デバッグ用）
 
 手動デプロイの手順の正は`.github/workflows/cd.yml`である。ここへコマンドを写すと、CD側の変更に追随できず食い違う。そのため、必須パラメータと注意点だけを示す。
