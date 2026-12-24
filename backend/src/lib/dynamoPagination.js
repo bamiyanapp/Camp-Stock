@@ -12,6 +12,10 @@
 const DEFAULT_MAX_ITEMS = 10000;
 
 async function collectAll(documentClient, Command, params, maxItems) {
+  // NaN・0以下だと上限比較が常にfalseになり、際限なく取得してしまう
+  if (!Number.isInteger(maxItems) || maxItems < 1) {
+    throw new RangeError(`maxItemsは1以上の整数である必要があります: ${maxItems}`);
+  }
   const all = [];
   let startKey;
   do {
