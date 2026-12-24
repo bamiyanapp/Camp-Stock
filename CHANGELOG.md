@@ -1,3 +1,10 @@
+## [1.47.4](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.3...v1.47.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **backend:** DynamoDBページングのmaxItems不正値で際限なく取得しないようにする ([#727](https://github.com/bamiyanapp/Camp-Stock/issues/727)) ([4bff896](https://github.com/bamiyanapp/Camp-Stock/commit/4bff89698f645d476692a28c7463bfeaf8da6d95))
+
 ## [1.47.3](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.2...v1.47.3) (2026-12-23)
 
 
