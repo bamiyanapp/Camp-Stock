@@ -1,0 +1,16 @@
+name: Claude Repick
+
+# Issue #731。上限（同時1件・1日の件数）で待機したイシューを、毎時、1件ずつ拾い直す。
+# BOT_TOKEN（PAT）でラベルを付け直し、claude-pickup.ymlを起動する。BOT_TOKENが無いときは何もしない。
+on:
+  schedule:
+    - cron: "17 0-12 * * *"
+  workflow_dispatch:
+
+jobs:
+  repick:
+    permissions:
+      issues: read
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.242.0
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
