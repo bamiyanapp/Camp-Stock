@@ -1,0 +1,46 @@
+diff --git a/.github/workflows/cd.yml b/.github/workflows/cd.yml
+index 5bba922..a113cfe 100644
+--- a/.github/workflows/cd.yml
++++ b/.github/workflows/cd.yml
+@@ -19,6 +19,8 @@ jobs:
+     runs-on: ubuntu-latest
+     permissions:
+       contents: read
++      # AWSへのOIDC認証に使う（issue #590）。ロールはinfra/github-oidc.yamlで定義する
++      id-token: write
+     env:
+       AWS_REGION: ap-northeast-1
+       STACK_NAME: camp-stock
+@@ -43,8 +45,7 @@ jobs:
+       - name: Configure AWS credentials
+         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
+         with:
+-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
++          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+           aws-region: ${{ env.AWS_REGION }}
+ 
+       # GOOGLE_OAUTH_CLIENT_IDの値そのものはClaude（このリポジトリを操作するAI）
+diff --git a/.github/workflows/seed-items.yml b/.github/workflows/seed-items.yml
+index ae420a2..85a0355 100644
+--- a/.github/workflows/seed-items.yml
++++ b/.github/workflows/seed-items.yml
+@@ -9,6 +9,8 @@ jobs:
+     runs-on: ubuntu-latest
+     permissions:
+       contents: read
++      # AWSへのOIDC認証に使う（issue #590）。ロールはinfra/github-oidc.yamlで定義する
++      id-token: write
+     env:
+       AWS_REGION: ap-northeast-1
+       ITEMS_TABLE_NAME: camp-stock-items
+@@ -24,8 +26,7 @@ jobs:
+       - name: Configure AWS credentials
+         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
+         with:
+-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
++          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+           aws-region: ${{ env.AWS_REGION }}
+ 
+       - name: Install backend dependencies

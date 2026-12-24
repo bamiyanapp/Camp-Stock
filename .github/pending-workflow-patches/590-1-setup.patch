@@ -1,0 +1,134 @@
+diff --git a/.github/workflows/setup-aws-oidc.yml b/.github/workflows/setup-aws-oidc.yml
+new file mode 100644
+index 0000000..1022bb0
+--- /dev/null
++++ b/.github/workflows/setup-aws-oidc.yml
+@@ -0,0 +1,128 @@
++name: Setup AWS OIDC role
++
++# issue #590。GitHub ActionsがOIDCでAWSへデプロイするためのIAMロールを、既存の
++# アクセスキーで作成・更新する。続けて、作ったロールをOIDCで引き受けられるかを確かめる。
++# アプリ本体のスタック（camp-stock）には触れない。手順はREADME「OIDC認証への移行」を参照。
++on:
++  workflow_dispatch:
++
++concurrency:
++  group: setup-aws-oidc
++  cancel-in-progress: false
++
++permissions:
++  contents: read
++
++env:
++  AWS_REGION: ap-northeast-1
++  OIDC_STACK_NAME: camp-stock-github-oidc
++
++jobs:
++  setup:
++    name: Create or update the deploy role
++    if: github.ref == 'refs/heads/main'
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    outputs:
++      role_arn: ${{ steps.deploy.outputs.role_arn }}
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v7
++
++      - name: Configure AWS credentials
++        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
++        with:
++          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
++          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
++          aws-region: ${{ env.AWS_REGION }}
++
++      - name: Deploy the OIDC stack
++        id: deploy
++        run: |
++          set -euo pipefail
++          if ! status=$(aws cloudformation describe-stacks \
++            --stack-name "$OIDC_STACK_NAME" \
++            --query "Stacks[0].StackStatus" \
++            --output text 2>&1); then
++            # スタックが無い場合だけ、初回として続ける。権限不足などは失敗にする
++            if [[ "$status" != *"does not exist"* ]]; then
++              echo "::error::スタックの状態を確認できませんでした: $status"
++              exit 1
++            fi
++            status="None"
++          fi
++
++          # 初回作成に失敗したスタックは更新できないため、消してから作り直す
++          if [[ "$status" == "ROLLBACK_COMPLETE" ]]; then
++            aws cloudformation delete-stack --stack-name "$OIDC_STACK_NAME"
++            aws cloudformation wait stack-delete-complete --stack-name "$OIDC_STACK_NAME"
++            status="None"
++          fi
++
++          # OIDCプロバイダーは1つのAWSアカウントに1つしか作れない。初回だけ、作成済みかを
++          # 調べて決める。2回目以降は、指定しないことで前回の値を引き継ぐ
++          overrides=()
++          if [[ "$status" == "None" ]]; then
++            existing=$(aws iam list-open-id-connect-providers \
++              --query "OpenIDConnectProviderList[?ends_with(Arn, 'oidc-provider/token.actions.githubusercontent.com')].Arn | [0]" \
++              --output text)
++            if [[ "$existing" == "None" ]]; then
++              overrides=(--parameter-overrides CreateOidcProvider=true)
++            else
++              overrides=(--parameter-overrides CreateOidcProvider=false)
++            fi
++          fi
++
++          if ! aws cloudformation deploy \
++            --stack-name "$OIDC_STACK_NAME" \
++            --template-file infra/github-oidc.yaml \
++            --capabilities CAPABILITY_NAMED_IAM \
++            --no-fail-on-empty-changeset \
++            "${overrides[@]}"; then
++            echo "::error::ロールの作成に失敗しました。原因は、次の一覧の理由（CREATE_FAILED等）を確認してください"
++            aws cloudformation describe-stack-events \
++              --stack-name "$OIDC_STACK_NAME" \
++              --query "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId, ResourceStatusReason]" \
++              --output text || true
++            exit 1
++          fi
++
++          role_arn=$(aws cloudformation describe-stacks \
++            --stack-name "$OIDC_STACK_NAME" \
++            --query "Stacks[0].Outputs[?OutputKey=='DeployRoleArn'].OutputValue" \
++            --output text)
++          echo "role_arn=$role_arn" >> "$GITHUB_OUTPUT"
++
++  verify:
++    name: Verify the role via OIDC
++    needs: setup
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    permissions:
++      id-token: write
++    steps:
++      - name: Configure AWS credentials (OIDC)
++        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
++        with:
++          role-to-assume: ${{ needs.setup.outputs.role_arn }}
++          aws-region: ${{ env.AWS_REGION }}
++
++      # 読み取りだけで確かめる。デプロイに要る権限の全部は、切り替え後の最初のCDで分かる
++      - name: Read the app stack with the role
++        env:
++          ROLE_ARN: ${{ needs.setup.outputs.role_arn }}
++        run: |
++          set -euo pipefail
++          bucket=$(aws cloudformation describe-stacks \
++            --stack-name camp-stock \
++            --query "Stacks[0].Outputs[?OutputKey=='FrontendBucketName'].OutputValue" \
++            --output text)
++          aws s3api head-bucket --bucket "$bucket" > /dev/null
++          {
++            echo "## OIDCの準備ができました"
++            echo ""
++            echo "次の値を、GitHubの Settings → Secrets and variables → Actions → Variables へ登録してください。"
++            echo ""
++            echo "- 名前: \`AWS_DEPLOY_ROLE_ARN\`"
++            echo "- 値: \`$ROLE_ARN\`"
++          } >> "$GITHUB_STEP_SUMMARY"
