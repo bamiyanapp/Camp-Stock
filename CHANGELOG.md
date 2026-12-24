@@ -1,3 +1,10 @@
+## [1.48.1](https://github.com/bamiyanapp/Camp-Stock/compare/v1.48.0...v1.48.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** 自動着手workflow3本のdev-standards版をv2.251.0へ揃える ([#738](https://github.com/bamiyanapp/Camp-Stock/issues/738)) ([2292afc](https://github.com/bamiyanapp/Camp-Stock/commit/2292afc26de409d934c22d10a01039b34eb4288d)), closes [#732](https://github.com/bamiyanapp/Camp-Stock/issues/732) [#733](https://github.com/bamiyanapp/Camp-Stock/issues/733) [#736](https://github.com/bamiyanapp/Camp-Stock/issues/736) [#737](https://github.com/bamiyanapp/Camp-Stock/issues/737)
+
 # [1.48.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.4...v1.48.0) (2026-12-24)
 
 
