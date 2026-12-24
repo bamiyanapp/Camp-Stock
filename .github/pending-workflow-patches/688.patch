@@ -1,0 +1,60 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 0f78b81..f89fe79 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -76,9 +76,22 @@ jobs:
+       # Renovate等が作成した依存更新PRへ、適用/維持リスク判定（CVE/CVSS/KEV/EPSS・
+       # Supply Chainチェック等）とSBOM（CycloneDX）をRisk Summaryとして投稿する
+       # （dev-standards docs/dependency-risk-judgment.md、Camp-Stock issue #496）。
+-      # gating（High時の自動マージ停止）・auto_close（High+Low時の自動クローズ）は
+-      # 本観点の達成条件（Risk Summary/SBOM投稿）に含まれないため、まずは情報提供のみの
+-      # enable_dependency_risk_summaryだけを有効化する
++      # gating（High時の自動マージ停止）・auto_close（High+Low時の自動クローズ）も
++      # 有効にする。summaryだけでは、破壊的な依存更新も自動マージされてしまうため
+       enable_dependency_risk_summary: true
++      # 適用リスクHigh（major更新等）の自動マージ停止と、High・維持リスクLowの
++      # bot PRの自動クローズ
++      enable_dependency_risk_gating: true
++      enable_dependency_risk_auto_close: true
++      # 自動マージは本人・claude[bot]・Renovate・github-actionsに限る（dev-standards#1870・#2180）。
++      # workflow・インフラ/IAM・認証/認可（v2.251.3以降の既定、#2193）・CSP・DB移行・`risk: high`は
++      # 作成者によらず警告・Job Summary・PRコメントを残して正常終了し、手動確認になる。
++      # 認可（campAuthorization.js。共通版の既定はAuthorizationのauthを拾わない）と
++      # セッショントークン発行・検証（sessionToken.js。ファイル名にauth/loginを含まない）は
++      # 共通版の既定パターンに当たらないため、ここで明示する
++      auto_merge_allowed_authors: "bamiyanapp,claude[bot],renovate[bot],github-actions[bot]"
++      auto_merge_manual_review_paths: |
++        ^backend/src/services/campAuthorization\.js$
++        ^backend/src/lib/sessionToken\.js$
+     secrets:
+       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+diff --git a/.github/workflows/merge-on-approval.yml b/.github/workflows/merge-on-approval.yml
+new file mode 100644
+index 0000000..2494e08
+--- /dev/null
++++ b/.github/workflows/merge-on-approval.yml
+@@ -0,0 +1,24 @@
++name: Merge On Approval
++
++# 承認（コードオーナー等の必須レビュー）をきっかけに、CIが通ったPRを自動でマージする。
++# reusable-ci.ymlのmerge jobが承認待ち・人の確認待ちで残したPRが対象になる。
++# 詳細は、dev-standardsのreusable-merge-on-approval.ymlを参照する。
++on:
++  pull_request_review:
++    types: [submitted]
++
++permissions:
++  contents: read
++
++jobs:
++  merge:
++    if: github.event.review.state == 'approved'
++    permissions:
++      contents: write
++      pull-requests: write
++      checks: read
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-merge-on-approval.yml@v2.251.3
++    with:
++      self_ref: v2.251.3
++    secrets:
++      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
