@@ -1,0 +1,28 @@
+name: Claude Pickup
+
+# Issue #731。イシューへ着手フラグ（ready-for-auto）が付くと、Claudeが自動で着手し、PRまで作る。
+# 仕組みと着手の条件は、dev-standardsの docs/claude-auto-pickup.md を参照する。
+# 認証情報（ANTHROPIC_API_KEY か CLAUDE_CODE_OAUTH_TOKEN）が未登録のときは、失敗にせず、
+# Job Summaryに手順を出して終了する。
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  pickup:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: write
+    # uses:行のタグは、ci.ymlなど他のworkflowと同じ版に揃える（standards-checkが一致を要求する）
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.242.0
+    with:
+      node_version: "22"
+      # dev-standardsはsubmoduleのため、npm ciの前に取得する（symlink共有物の検査に必要）
+      setup_command: git submodule update --init --depth 1 && npm ci && npm ci --prefix frontend && npm ci --prefix backend
+      check_tools: Bash(npm run lint --prefix frontend:*),Bash(npm run lint --prefix backend:*),Bash(npm test --prefix frontend:*),Bash(npm test --prefix backend:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
