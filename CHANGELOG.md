@@ -1,3 +1,10 @@
+# [1.48.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.4...v1.48.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** dev-standardsの自動着手（ready-for-auto）を導入する ([#732](https://github.com/bamiyanapp/Camp-Stock/issues/732)) ([87b7d10](https://github.com/bamiyanapp/Camp-Stock/commit/87b7d10fa6af53ff349123feab53bd37e968cbde)), closes [#731](https://github.com/bamiyanapp/Camp-Stock/issues/731)
+
 ## [1.47.4](https://github.com/bamiyanapp/Camp-Stock/compare/v1.47.3...v1.47.4) (2026-12-24)
 
 
