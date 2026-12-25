@@ -17,7 +17,7 @@ jobs:
       id-token: write
       actions: write
     # uses:行のタグは、ci.ymlなど他のworkflowと同じ版に揃える（standards-checkが一致を要求する）
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.251.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.268.1
     with:
       node_version: "22"
       setup_command: npm ci && npm ci --prefix frontend && npm ci --prefix backend
