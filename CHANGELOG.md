@@ -1,3 +1,10 @@
+# [1.50.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.49.0...v1.50.0) (2026-12-26)
+
+
+### Features
+
+* **frontend:** 一覧画面にクライアント側検索と0件表示を追加する ([#569](https://github.com/bamiyanapp/Camp-Stock/issues/569)) ([#750](https://github.com/bamiyanapp/Camp-Stock/issues/750)) ([b70f2e9](https://github.com/bamiyanapp/Camp-Stock/commit/b70f2e9e2013e0c95b4226fe4a4f449553f5ec36))
+
 # [1.49.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.48.1...v1.49.0) (2026-12-24)
 
 
