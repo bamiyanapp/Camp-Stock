@@ -254,6 +254,30 @@ describe("ItemsPage", () => {
     expect(screen.getByText("さいふ")).toBeInTheDocument();
   });
 
+  it("検索で品名・区分に合う持ち物だけを表示する（issue #569）", async () => {
+    const user = userEvent.setup();
+    render(<ItemsPage />);
+    await screen.findByText("テント");
+
+    await user.type(screen.getByLabelText("持ち物を検索"), "携帯品");
+
+    expect(screen.queryByText("テント")).not.toBeInTheDocument();
+    expect(screen.getByText("タンクバッグ")).toBeInTheDocument();
+    expect(screen.getByText("さいふ")).toBeInTheDocument();
+  });
+
+  it("検索に合う持ち物が無いときはその旨を表示する（issue #569）", async () => {
+    const user = userEvent.setup();
+    render(<ItemsPage />);
+    await screen.findByText("テント");
+
+    await user.type(screen.getByLabelText("持ち物を検索"), "存在しない品名");
+
+    expect(
+      screen.getByText("条件に合う持ち物がありません。")
+    ).toBeInTheDocument();
+  });
+
   describe("持ち物の「既定で持っていく」実績（issue #221）", () => {
     it("一覧に既定で持っていくかどうかの状態が表示される", async () => {
       api.listItems.mockResolvedValue([
