@@ -22,9 +22,9 @@ jobs:
     # フォークのPRでは動かさない（secretsが渡らず、権限も与えない）
     if: github.event.workflow_run.head_repository.full_name == github.repository
     # uses:行と self_ref のタグは、ci.ymlなど他のworkflowと同じ版に揃える（standards-checkが一致を要求する）
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.268.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.273.0
     with:
-      self_ref: v2.268.1
+      self_ref: v2.273.0
       node_version: "22"
       setup_command: npm ci && npm ci --prefix frontend && npm ci --prefix backend
       check_tools: Bash(npm run lint --prefix frontend:*),Bash(npm run lint --prefix backend:*),Bash(npm test --prefix frontend:*),Bash(npm test --prefix backend:*)
