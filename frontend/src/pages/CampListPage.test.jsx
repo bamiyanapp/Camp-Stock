@@ -43,6 +43,21 @@ describe("CampListPage", () => {
     expect(screen.getByLabelText("移動手段")).toBeInTheDocument();
   });
 
+  it("検索でキャンプ名に合うものだけを表示する（issue #569）", async () => {
+    const user = userEvent.setup();
+    api.listCamps.mockResolvedValue([
+      { campId: "1", name: "夏キャンプ", vehicleType: "car", date: "2026-08-01" },
+      { campId: "2", name: "冬キャンプ", vehicleType: "bike", date: "2026-12-01" },
+    ]);
+    renderPage();
+    await screen.findByText("夏キャンプ（車）");
+
+    await user.type(screen.getByLabelText("キャンプを検索"), "冬");
+
+    expect(screen.queryByText("夏キャンプ（車）")).not.toBeInTheDocument();
+    expect(screen.getByText("冬キャンプ（バイク）")).toBeInTheDocument();
+  });
+
   it("フォーム送信でキャンプを作成し、一覧を再取得する", async () => {
     const user = userEvent.setup();
     api.createCamp.mockResolvedValue({ campId: "2", name: "冬キャンプ" });

@@ -25,6 +25,7 @@ export default function ItemsPage() {
   const [defaultUsedForCar, setDefaultUsedForCar] = useState(true);
   const [defaultUsedForBike, setDefaultUsedForBike] = useState(true);
   const [filterVehicleType, setFilterVehicleType] = useState("all");
+  const [searchText, setSearchText] = useState("");
   const [editingItemId, setEditingItemId] = useState(null);
   const [editName, setEditName] = useState("");
   const [editEmoji, setEditEmoji] = useState("");
@@ -117,10 +118,18 @@ export default function ItemsPage() {
     }
   }
 
-  const visibleItems =
-    filterVehicleType === "all"
-      ? items
-      : items.filter((item) => item.vehicleType === filterVehicleType);
+  // 一覧は全件取得済みのため、検索はクライアント側で絞り込む（issue #569）。
+  // サーバー側ページングはissue #563の設計と一体で決める。
+  const normalizedSearch = searchText.trim().toLowerCase();
+  const visibleItems = items.filter((item) => {
+    if (filterVehicleType !== "all" && item.vehicleType !== filterVehicleType) {
+      return false;
+    }
+    if (!normalizedSearch) return true;
+    return [item.name, item.category, item.storageLocation]
+      .filter(Boolean)
+      .some((value) => value.toLowerCase().includes(normalizedSearch));
+  });
 
   return (
     <div>
@@ -149,6 +158,18 @@ export default function ItemsPage() {
         </button>
       </form>
 
+      <label className="mb-2 flex items-center gap-2">
+        <span className="text-sm opacity-70">検索</span>
+        <input
+          className="input input-bordered input-sm"
+          type="search"
+          aria-label="持ち物を検索"
+          placeholder="品名・区分・保管場所"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+        />
+      </label>
+
       <label className="mb-4 flex items-center gap-2">
         <span className="text-sm opacity-70">区分で絞り込み</span>
         <select
@@ -164,9 +185,11 @@ export default function ItemsPage() {
         </select>
       </label>
 
-      {loading ? (
-        <p role="status">読み込み中...</p>
-      ) : (
+      {loading && <p role="status">読み込み中...</p>}
+      {!loading && visibleItems.length === 0 && (
+        <p role="status">条件に合う持ち物がありません。</p>
+      )}
+      {!loading && visibleItems.length > 0 && (
         <ul className="flex flex-col gap-2">
           {visibleItems.map((item) =>
             editingItemId === item.itemId ? (

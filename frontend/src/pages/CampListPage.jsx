@@ -19,6 +19,7 @@ export default function CampListPage() {
   const [editDate, setEditDate] = useState("");
   const [editVehicleType, setEditVehicleType] = useState("car");
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [searchText, setSearchText] = useState("");
 
   function reload() {
     setError(null);
@@ -84,6 +85,12 @@ export default function CampListPage() {
     }
   }
 
+  // 一覧は全件取得済みのため、検索はクライアント側で絞り込む（issue #569）。
+  const normalizedSearch = searchText.trim().toLowerCase();
+  const visibleCamps = normalizedSearch
+    ? camps.filter((camp) => camp.name.toLowerCase().includes(normalizedSearch))
+    : camps;
+
   return (
     <div>
       <ErrorMessage error={error} />
@@ -119,11 +126,25 @@ export default function CampListPage() {
         </button>
       </form>
 
-      {loading ? (
-        <p role="status">読み込み中...</p>
-      ) : (
+      <label className="mb-4 flex items-center gap-2">
+        <span className="text-sm opacity-70">検索</span>
+        <input
+          className="input input-bordered input-sm"
+          type="search"
+          aria-label="キャンプを検索"
+          placeholder="名前で検索"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+        />
+      </label>
+
+      {loading && <p role="status">読み込み中...</p>}
+      {!loading && visibleCamps.length === 0 && (
+        <p role="status">条件に合うキャンプがありません。</p>
+      )}
+      {!loading && visibleCamps.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {camps.map((camp) =>
+          {visibleCamps.map((camp) =>
             editingCampId === camp.campId ? (
               <li key={camp.campId} className="card bg-base-200 p-4">
                 <form
