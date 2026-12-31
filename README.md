@@ -45,7 +45,7 @@ Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケ
 
 ### ホーム画面追加時の更新
 
-スマートフォンのホーム画面に追加した状態（PWA/スタンドアロン表示）でも最新版に追従できるようにしたい。そのため、`dev-standards`の`shared/pwa/`パターン（詳細は[`dev-standards/docs/service-worker-update-pattern.md`](dev-standards/docs/service-worker-update-pattern.md)）を導入している。
+スマートフォンのホーム画面に追加した状態（PWA/スタンドアロン表示）でも最新版に追従できるようにしたい。そのため、`dev-standards`の`shared/pwa/`パターン（詳細は[`dev-standards/docs/frontend/service-worker-update-pattern.md`](dev-standards/docs/frontend/service-worker-update-pattern.md)）を導入している。
 
 - `sync-manifest.local.json`（リポジトリルート）で3ファイルをsymlinkとして取り込む。対象は`shared/pwa/sw.js`・`ServiceWorkerRegistration.jsx`・`UpdateNotifier.jsx`である。同期には`node dev-standards/scripts/bootstrap.js`を使う
 - `frontend/public/sw-config.js`（実ファイル、Camp Stock固有）でキャッシュバージョン・先読みURL・APIキャッシュ対象ホストを設定する
@@ -55,7 +55,7 @@ Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケ
 
 ## 共有UIコンポーネント
 
-`dev-standards`の`shared/ui/`（詳細は[`dev-standards/docs/shared-ui-components.md`](dev-standards/docs/shared-ui-components.md)）を使っている。`sync-manifest.local.json`経由でsymlink導入している。
+`dev-standards`の`shared/ui/`（詳細は[`dev-standards/docs/frontend/shared-ui-components/README.md`](dev-standards/docs/frontend/shared-ui-components/README.md)）を使っている。`sync-manifest.local.json`経由でsymlink導入している。
 
 - `ShareButton`（`frontend/src/components/ShareButton.jsx`）: キャンプ詳細画面の招待リンクをQRコードで表示・URLをワンタップコピーできるボタン。スマートフォンオンリーの利用環境で、招待リンクをその場で見せてQRコードを読み取ってもらう共有導線として使う。`qrcode.react`に依存するため、`frontend/vite.config.js`の`resolve.preserveSymlinks: true`が前提。なお、このファイルだけはsymlinkではなく実ファイルである。共有元はBootstrap前提のクラスを使うが、本アプリはTailwind CSS + daisyUIのため、daisyUI用のクラスへ書き換えた実ファイルを持っている（issue #582）
 
@@ -109,7 +109,7 @@ npx playwright install chromium --with-deps  # 初回のみ
 npm run test:e2e
 ```
 
-CIでは`.github/workflows/ci.yml`の`enable_e2e_test: true`により、PR・pushのたびに自動実行される。スクリーンショットは画像として、GitHub ActionsのJob Summary・PRコメントへ直接埋め込まれる。詳細は[`dev-standards/docs/cicd-pipeline-specification.md`](dev-standards/docs/cicd-pipeline-specification.md)を参照する。
+CIでは`.github/workflows/ci.yml`の`enable_e2e_test: true`により、PR・pushのたびに自動実行される。スクリーンショットは画像として、GitHub ActionsのJob Summary・PRコメントへ直接埋め込まれる。詳細は[`dev-standards/docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md`](dev-standards/docs/ci-cd/cicd-security/cicd-pipeline-specification/README.md)を参照する。
 
 ### カバレッジ閾値
 
