@@ -1,3 +1,10 @@
+## [1.50.1](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.0...v1.50.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @fontsource/m-plus-rounded-1c to v6 ([da914e6](https://github.com/bamiyanapp/Camp-Stock/commit/da914e6e88344f1b38b6efbfde6bc37609f19a7d))
+
 # [1.50.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.49.0...v1.50.0) (2026-12-26)
 
 
