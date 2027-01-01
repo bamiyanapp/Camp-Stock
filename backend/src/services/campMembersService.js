@@ -93,8 +93,7 @@ export function createCampMembersService({ campsRepository, campMembersRepositor
         throw new ForbiddenError("login required to join a camp");
       }
 
-      const camps = await campsRepository.list();
-      const camp = camps.find((c) => c.inviteToken === inviteToken);
+      const camp = await campsRepository.findByInviteToken(inviteToken);
       if (!camp) {
         throw new NotFoundError("invite token not found", "INVITE_NOT_FOUND");
       }

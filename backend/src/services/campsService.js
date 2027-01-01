@@ -23,17 +23,19 @@ export function createCampsService(campsRepository, campMembersRepository, campI
   return {
     // 自分が所有者のキャンプに加え、招待リンクで参加済みのキャンプも一覧に含める。
     async list(userId) {
-      const [camps, memberships] = await Promise.all([
-        campsRepository.list(),
-        campMembersRepository.list(),
+      if (!userId) {
+        return [];
+      }
+      const [ownedCamps, memberships] = await Promise.all([
+        campsRepository.listByOwner(userId),
+        campMembersRepository.listByUser(userId),
       ]);
-      const owner = userId || null;
-      const memberCampIds = new Set(
-        memberships.filter((m) => m.userId === owner).map((m) => m.campId)
+      // 所有と参加の両方に該当するキャンプは、所有側の1件だけを返す
+      const ownedCampIds = new Set(ownedCamps.map((camp) => camp.campId));
+      const joinedCamps = await campsRepository.getMany(
+        memberships.map((m) => m.campId).filter((campId) => !ownedCampIds.has(campId))
       );
-      return camps.filter(
-        (camp) => (camp.ownerUserId || null) === owner || memberCampIds.has(camp.campId)
-      );
+      return [...ownedCamps, ...joinedCamps];
     },
 
     // 所有者・参加者であれば取得可能（参照系のため、編集不可の参加者にも許可する）。

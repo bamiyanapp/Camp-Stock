@@ -54,7 +54,7 @@ describe("キャンプ削除・作成の整合性（issue #574）", () => {
     await expect(
       creation.create({ name: "夏", vehicleType: "car" }, "owner")
     ).rejects.toThrow("seed failed");
-    expect(await campsRepository.list()).toEqual([]);
+    expect(await campsRepository.listByOwner("owner")).toEqual([]);
   });
 
   it("create: 補償の削除も失敗したらログに残し元の例外を投げる", async () => {
