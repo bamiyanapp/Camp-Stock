@@ -150,8 +150,9 @@ IAMユーザーには、CloudFormation・Lambda・API Gateway・DynamoDB・S3・
 IAMロールは`infra/github-oidc.yaml`で定義し、アプリ本体とは別のスタック`camp-stock-github-oidc`として作る。
 
 workflowの変更は`.github/pending-workflow-patches/`にパッチで置いている。次の順に、1つずつ別のPRで適用する。
+残りの作業は、issue #777のチェックリストで管理する。
 
-1. `590-1-setup.patch`を適用し、mainへマージする
+1. `590-1-setup.patch`を適用し、mainへマージする（PR #775で完了）
 2. GitHubのActionsタブで`Setup AWS OIDC role`を開き、「Run workflow」を押す。ロールの作成と、OIDCでの認証確認が行われる
 3. 実行結果のJob Summaryに出る値を、GitHubのVariablesへ`AWS_DEPLOY_ROLE_ARN`の名前で登録する
 4. `590-2-switch.patch`を適用し、mainへマージする。CDと`Seed items master data`の認証が、OIDCへ切り替わる
@@ -203,3 +204,21 @@ DynamoDBの4テーブルは、ポイントインタイムリカバリ（PITR）�
 
 Lambdaのログは、`/camp-stock/api`と`/camp-stock/ops-alert`へ90日間保持する。
 旧ロググループ（`/aws/lambda/`配下）へは、以後は書き込まれない。
+
+### 定期スキャン
+
+依存更新のPRが無くても動くスキャンを3つ用意している（issue #590）。
+workflowは、まだ`.github/pending-workflow-patches/590-periodic-scans.patch`にある。
+このパッチを適用したPRがmainへマージされると、定期実行が始まる。
+
+| スキャン | 頻度 |
+|---|---|
+| 依存パッケージの既知の脆弱性 | 毎日 |
+| 依存パッケージの非推奨（サポート終了） | 週1回 |
+| git全履歴のシークレット | 週1回 |
+
+検知があると、「[自動]」で始まるタイトルのイシューが作られる。
+手動で実行するには、Actionsタブの`Periodic Scans`で「Run workflow」を押す。
+脆弱性スキャンは、検知と解消の記録を`docs/generated/`へコミットする。
+
+ランタイムのバージョン遅延スキャンは導入しない。理由は`.github/periodic-scans-opt-out.json`に書いている。
