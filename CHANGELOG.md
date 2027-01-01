@@ -1,3 +1,10 @@
+## [1.50.2](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.1...v1.50.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **items:** 持ち物マスタから削除した持ち物のCampItemsを一覧取得時に掃除する ([#564](https://github.com/bamiyanapp/Camp-Stock/issues/564)) ([#787](https://github.com/bamiyanapp/Camp-Stock/issues/787)) ([3c1250c](https://github.com/bamiyanapp/Camp-Stock/commit/3c1250c90630454abde5449907bc1fab4b720a5c))
+
 ## [1.50.1](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.0...v1.50.1) (2026-12-31)
 
 
