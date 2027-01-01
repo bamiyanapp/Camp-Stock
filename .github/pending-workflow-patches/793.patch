@@ -1,0 +1,16 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index d6f38f6..48c2bf3 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -55,7 +55,10 @@ jobs:
+       # （branches 37.07%）にも余裕を持たせた30から開始し、E2Eケースを
+       # 追加しつつ段階的に80%へ近づける方針とする（duplication_thresholdと
+       # 同じラチェット方式）。
+-      e2e_coverage_threshold: 30
++      # 2027-01-01にE2Eケースを追加し、30から60へ引き上げた（Issue #568）。
++      # 実測値はlines 76.50% / statements 85.44% / functions 67.58% /
++      # branches 69.93%。最も低いfunctionsに余裕を持たせた値。
++      e2e_coverage_threshold: 60
+       # jscpdによるコード重複検知（duplication-check）。現状の重複率
+       # （2026-09-13時点、テストファイル・e2eディレクトリ除外、合計2.77%。
+       # jsx形式のみ見ると6.23%だが、-tの閾値判定はフォーマット別ではなく
