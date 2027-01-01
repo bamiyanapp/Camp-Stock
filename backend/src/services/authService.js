@@ -9,14 +9,17 @@ export function createAuthService({
   oAuth2Client,
   sessionSecret,
   sessionMaxAgeSeconds,
+  isItemsAdmin = () => true,
 }) {
   return {
     async issueSessionFromGoogleIdToken(googleIdToken) {
-      const user = await verifyGoogleIdToken({
+      const profile = await verifyGoogleIdToken({
         idToken: googleIdToken,
         clientId: googleClientId,
         oAuth2Client,
       });
+      // 画面の出し分け用（issue #572）。
+      const user = { ...profile, isItemsAdmin: isItemsAdmin(profile.userId) };
       const sessionToken = signSessionToken(user, {
         secret: sessionSecret,
         expiresInSeconds: sessionMaxAgeSeconds,

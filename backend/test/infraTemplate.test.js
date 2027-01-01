@@ -41,3 +41,10 @@ describe("infra/template.yaml セキュリティヘッダー（issue #662）", (
     expect(template).not.toMatch(/Header: Content-Security-Policy\s*\n/);
   });
 });
+
+describe("infra/template.yaml 持ち物マスタの管理者（issue #572）", () => {
+  it("ItemsAdminUserIdsは既定値が空で、Lambdaの環境変数へ渡る", () => {
+    expect(template).toMatch(/ {2}ItemsAdminUserIds:\n(?: {4}.*\n| {6}.*\n)*? {4}Default: ""/);
+    expect(template).toContain("ITEMS_ADMIN_USER_IDS: !Ref ItemsAdminUserIds");
+  });
+});

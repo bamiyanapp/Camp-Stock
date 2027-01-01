@@ -18,6 +18,7 @@ export function createCampItemsService({
   itemsRepository,
   campItemsRepository,
   campMembersRepository,
+  isItemsAdmin = () => true,
 }) {
   return {
     // 持ち物マスタのうち、キャンプの移動手段に対応する候補一覧を、
@@ -65,8 +66,10 @@ export function createCampItemsService({
       // 持っていくか」の実績として持ち物マスタへ反映する。次回以降の同じ
       // 移動手段のキャンプ作成時（seedAllMatchingItems）はこの実績を引き継ぐ
       // （issue #221）。もう一方の移動手段側の実績には影響しない。
+      // マスタは全利用者の共有データのため、反映するのは管理者の操作だけにする
+      // （issue #572）。
       const defaultUsedField = defaultUsedFieldFor(camp.vehicleType);
-      if (item[defaultUsedField] !== used) {
+      if (isItemsAdmin(userId) && item[defaultUsedField] !== used) {
         // 属性単位の更新にする（issue #573）。レコード全体を書き戻すと、
         // 同時に行われたマスタ編集（名前の変更等）を古い値で上書きする。
         await itemsRepository.updateAttributes(itemId, {

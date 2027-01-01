@@ -12,6 +12,7 @@ import { createRouter } from "./router.js";
 import { buildRoutes } from "./routes/index.js";
 import { createSessionAuthenticator } from "./lib/sessionToken.js";
 import { createAuthService } from "./services/authService.js";
+import { createItemsAdminPolicy } from "./services/itemsAuthorization.js";
 
 // セッショントークンの有効期限（30日）。frontend/src/auth/AuthContext.jsxの
 // Cookie保持期間（COOKIE_MAX_AGE_SECONDS）と一致させる。
@@ -51,13 +52,16 @@ export async function handler(event) {
   const campItemsRepository = createCampItemsRepository(documentClient);
   const campMembersRepository = createCampMembersRepository(documentClient);
 
-  const itemsService = createItemsService(itemsRepository);
+  const isItemsAdmin = createItemsAdminPolicy(process.env.ITEMS_ADMIN_USER_IDS);
+
+  const itemsService = createItemsService(itemsRepository, { isItemsAdmin });
   const campsService = createCampsService(campsRepository, campMembersRepository, campItemsRepository);
   const campItemsService = createCampItemsService({
     campsRepository,
     itemsRepository,
     campItemsRepository,
     campMembersRepository,
+    isItemsAdmin,
   });
   const campMembersService = createCampMembersService({
     campsRepository,
@@ -70,6 +74,7 @@ export async function handler(event) {
     googleClientId: process.env.GOOGLE_CLIENT_ID,
     sessionSecret: process.env.SESSION_SECRET,
     sessionMaxAgeSeconds: SESSION_MAX_AGE_SECONDS,
+    isItemsAdmin,
   });
 
   // APIリクエストの認証は自社発行のセッショントークンで行う。Google IDトークン

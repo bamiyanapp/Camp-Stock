@@ -72,8 +72,8 @@ export function buildRoutes({
     {
       method: "DELETE",
       path: "/items/{itemId}",
-      handler: async ({ params }) => {
-        await itemsService.remove(params.itemId);
+      handler: async ({ params, user }) => {
+        await itemsService.remove(params.itemId, user?.userId);
         return { statusCode: 204, body: null };
       },
     },

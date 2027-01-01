@@ -43,6 +43,9 @@ function decodeUser(sessionToken) {
       name: payload.name,
       email: payload.email,
       picture: payload.picture,
+      // 持ち物マスタの編集UIの出し分けに使う（issue #572）。この情報を持たない
+      // 発行済みトークンは従来どおり表示し、書き込みの可否はAPIに判定させる。
+      isItemsAdmin: payload.isItemsAdmin !== false,
     };
   } catch {
     return null;

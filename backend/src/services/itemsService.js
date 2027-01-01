@@ -6,6 +6,7 @@ import {
   optionalString,
   optionalBoolean,
 } from "../lib/validation.js";
+import { assertItemsAdmin } from "./itemsAuthorization.js";
 
 // 上限はissue #577の表に従う（品名100・カテゴリ50・絵文字16・保管場所100・メモ1000）。
 function validateInput(input) {
@@ -36,7 +37,11 @@ function resolveDefaultUsed(value, field, fallback) {
   );
 }
 
-export function createItemsService(itemsRepository) {
+// 参照は全員、追加・更新・削除は管理者だけに許可する（issue #572）。
+export function createItemsService(
+  itemsRepository,
+  { isItemsAdmin = () => true } = {}
+) {
   return {
     async list() {
       return itemsRepository.list();
@@ -46,6 +51,7 @@ export function createItemsService(itemsRepository) {
       { name, category, vehicleType, emoji, storageLocation, notes, defaultUsedForCar, defaultUsedForBike },
       userId
     ) {
+      assertItemsAdmin(isItemsAdmin, userId);
       const validated = validateInput({
         name,
         category,
@@ -74,6 +80,8 @@ export function createItemsService(itemsRepository) {
       { name, category, vehicleType, emoji, storageLocation, notes, defaultUsedForCar, defaultUsedForBike },
       userId
     ) {
+      // 存在確認より先に判定し、権限の無い相手へIDの有無を教えない。
+      assertItemsAdmin(isItemsAdmin, userId);
       const existing = await itemsRepository.get(itemId);
       if (!existing) {
         throw new NotFoundError(`item not found: ${itemId}`);
@@ -106,7 +114,8 @@ export function createItemsService(itemsRepository) {
       return itemsRepository.put(updated);
     },
 
-    async remove(itemId) {
+    async remove(itemId, userId) {
+      assertItemsAdmin(isItemsAdmin, userId);
       const existing = await itemsRepository.get(itemId);
       if (!existing) {
         throw new NotFoundError(`item not found: ${itemId}`);

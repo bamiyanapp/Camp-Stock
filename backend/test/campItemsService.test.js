@@ -314,6 +314,37 @@ describe("campItemsService", () => {
     const list = await service.listForCamp("camp-1", "user-1");
     expect(list.every((r) => r.assignedUserId === null)).toBe(true);
   });
+
+  describe("setUsedによるマスタの既定値更新は管理者だけが行う（issue #572）", () => {
+    function serviceWithAdmin(adminUserId) {
+      return createCampItemsService({
+        itemsRepository,
+        campsRepository,
+        campItemsRepository,
+        campMembersRepository,
+        isItemsAdmin: (userId) => userId === adminUserId,
+      });
+    }
+
+    it("非管理者の操作はCampItemsだけを更新し、マスタを変えない", async () => {
+      const guarded = serviceWithAdmin("admin-1");
+
+      await guarded.setUsed("camp-1", "item-car", true, "user-1");
+      expect(await campItemsRepository.listByCamp("camp-1")).toHaveLength(1);
+      await guarded.setUsed("camp-1", "item-car", false, "user-1");
+      expect(await campItemsRepository.listByCamp("camp-1")).toHaveLength(0);
+
+      const master = await itemsRepository.get("item-car");
+      expect(master.defaultUsedForCar).toBeUndefined();
+    });
+
+    it("管理者の操作はマスタの既定値も更新する", async () => {
+      await serviceWithAdmin("user-1").setUsed("camp-1", "item-car", false, "user-1");
+
+      const master = await itemsRepository.get("item-car");
+      expect(master.defaultUsedForCar).toBe(false);
+    });
+  });
 });
 
 describe("campItemsService 同時操作（issue #573）", () => {
