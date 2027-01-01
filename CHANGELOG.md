@@ -1,3 +1,10 @@
+## [1.50.4](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.3...v1.50.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **frontend:** 作成・更新・削除の後は全件再取得せず画面を更新する ([#570](https://github.com/bamiyanapp/Camp-Stock/issues/570)) ([#795](https://github.com/bamiyanapp/Camp-Stock/issues/795)) ([be0b49f](https://github.com/bamiyanapp/Camp-Stock/commit/be0b49fe83d3ccccf2d96675aef8ece25bf5d722))
+
 ## [1.50.3](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.2...v1.50.3) (2027-01-01)
 
 
