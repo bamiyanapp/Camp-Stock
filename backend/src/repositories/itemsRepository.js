@@ -19,9 +19,14 @@ export function createItemsRepository(documentClient) {
       return scanAll(documentClient, ScanCommand, { TableName: tableName });
     },
 
-    async get(itemId) {
+    // consistentReadは、不在を理由に削除する場合（issue #564）に指定する。
+    async get(itemId, { consistentRead = false } = {}) {
       const result = await documentClient.send(
-        new GetCommand({ TableName: tableName, Key: { itemId } })
+        new GetCommand({
+          TableName: tableName,
+          Key: { itemId },
+          ConsistentRead: consistentRead,
+        })
       );
       return result.Item || null;
     },

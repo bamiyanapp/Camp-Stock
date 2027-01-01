@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createCampItemsService } from "../src/services/campItemsService.js";
 import {
   createInMemoryItemsRepository,
@@ -247,6 +247,75 @@ describe("campItemsService", () => {
     expect(target.packed).toBe(false);
   });
 
+  describe("マスタから削除した持ち物の扱い（issue #564）", () => {
+    it("listForCamp: マスタから削除した持ち物のCampItemsを削除する", async () => {
+      await service.setUsed("camp-1", "item-car", true, "user-1");
+      await itemsRepository.delete("item-car");
+
+      const list = await service.listForCamp("camp-1", "user-1");
+
+      expect(list.map((r) => r.itemId)).toEqual(["item-both"]);
+      expect(await campItemsRepository.get("camp-1", "item-car")).toBeNull();
+    });
+
+    it("listForCamp: 移動手段が合わないだけの持ち物のCampItemsは削除しない", async () => {
+      await service.setUsed("camp-1", "item-bike", true, "user-1");
+
+      await service.listForCamp("camp-1", "user-1");
+
+      expect(await campItemsRepository.get("camp-1", "item-bike")).not.toBeNull();
+    });
+
+    it("listForCamp: 一覧に出なくてもマスタに存在する持ち物のCampItemsは削除しない", async () => {
+      await service.setUsed("camp-1", "item-car", true, "user-1");
+      // 追加直後の持ち物は、結果整合性のScanに含まれないことがある。
+      vi.spyOn(itemsRepository, "list").mockResolvedValue([bothItem]);
+
+      await service.listForCamp("camp-1", "user-1");
+
+      expect(await campItemsRepository.get("camp-1", "item-car")).not.toBeNull();
+    });
+
+    it("listForCamp: 孤立レコードの削除に失敗しても一覧を返し、ログに残す", async () => {
+      await service.setUsed("camp-1", "item-car", true, "user-1");
+      await itemsRepository.delete("item-car");
+      const error = new Error("delete failed");
+      vi.spyOn(campItemsRepository, "delete").mockRejectedValue(error);
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const list = await service.listForCamp("camp-1", "user-1");
+
+      expect(list.map((r) => r.itemId)).toEqual(["item-both"]);
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining("item-car"),
+        error
+      );
+      consoleError.mockRestore();
+    });
+
+    it("setPacked: 削除済みの持ち物はNotFoundErrorになる", async () => {
+      await service.setUsed("camp-1", "item-car", true, "user-1");
+      await itemsRepository.delete("item-car");
+
+      await expect(
+        service.setPacked("camp-1", "item-car", true, "user-1")
+      ).rejects.toMatchObject({ statusCode: 404 });
+      const stored = await campItemsRepository.get("camp-1", "item-car");
+      expect(stored.packed).toBe(false);
+    });
+
+    it("setAssignee: 削除済みの持ち物はNotFoundErrorになる", async () => {
+      await service.setUsed("camp-1", "item-car", true, "user-1");
+      await itemsRepository.delete("item-car");
+
+      await expect(
+        service.setAssignee("camp-1", "item-car", "user-1", "user-1")
+      ).rejects.toMatchObject({ statusCode: 404 });
+      const stored = await campItemsRepository.get("camp-1", "item-car");
+      expect(stored.assignedUserId).toBeNull();
+    });
+  });
+
   describe("setAssignee", () => {
     it("今回使う持ち物に担当者を割り当てる", async () => {
       await service.setUsed("camp-1", "item-car", true, "user-1");
@@ -368,7 +437,7 @@ describe("campItemsService 同時操作（issue #573）", () => {
 
   it("存在しないレコードへのsetAssigneeはNotFoundErrorになる", async () => {
     const service = createCampItemsService({
-      itemsRepository: createInMemoryItemsRepository([]),
+      itemsRepository: createInMemoryItemsRepository([{ itemId: "missing" }]),
       campsRepository: createInMemoryCampsRepository([
         { campId: "camp-1", vehicleType: "car", ownerUserId: "user-1" },
       ]),
