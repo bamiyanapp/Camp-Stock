@@ -58,6 +58,23 @@ describe("repositories 属性単位更新（issue #573）", () => {
   });
 });
 
+describe("itemsRepository.get の読み取り整合性（issue #564）", () => {
+  it("consistentReadを指定したときだけ強い整合性で読む", async () => {
+    const sent = [];
+    const client = {
+      async send(command) {
+        sent.push(command.input);
+        return {};
+      },
+    };
+    const repo = createItemsRepository(client);
+    await repo.get("i1");
+    await repo.get("i1", { consistentRead: true });
+    expect(sent[0].ConsistentRead).toBe(false);
+    expect(sent[1].ConsistentRead).toBe(true);
+  });
+});
+
 // DynamoDBは1回の応答を1MBで打ち切るため、LastEvaluatedKeyを辿らないと
 // 一覧が黙って欠落する（issue #563）。全リポジトリの一覧取得が
 // ページングすることを、fakeのdocumentClientで検証する。

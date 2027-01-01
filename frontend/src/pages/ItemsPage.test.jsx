@@ -133,6 +133,9 @@ describe("ItemsPage", () => {
 
     await user.click(screen.getByRole("button", { name: "テントを削除" }));
     expect(api.deleteItem).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(/使用中のキャンプの一覧からも消えます/)
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "削除する" }));
 
     await waitFor(() => {

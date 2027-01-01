@@ -272,7 +272,7 @@ export default function ItemsPage() {
         title="持ち物を削除しますか"
         message={
           deleteTarget
-            ? `「${deleteTarget.name}」を持ち物マスタから削除します。元に戻せません。`
+            ? `「${deleteTarget.name}」を持ち物マスタから削除します。使用中のキャンプの一覧からも消えます。元に戻せません。`
             : ""
         }
         confirmLabel="削除する"

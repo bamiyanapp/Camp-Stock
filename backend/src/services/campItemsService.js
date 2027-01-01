@@ -19,6 +19,33 @@ export function createCampItemsService({
   campItemsRepository,
   campMembersRepository,
 }) {
+  // 持ち物マスタから削除された持ち物のCampItemsを掃除する（issue #564）。
+  // 一覧のScanは結果整合性で、追加直後の持ち物を含まないことがある。そのため、
+  // 強い整合性の読み取りで不在を確かめてから削除する。
+  // 掃除の失敗は一覧取得を失敗させず、次回の取得で再試行する。
+  async function deleteOrphanCampItems(campId, campItems, allItems) {
+    const itemIds = new Set(allItems.map((item) => item.itemId));
+    const candidates = campItems.filter(
+      (campItem) => !itemIds.has(campItem.itemId)
+    );
+    const results = await Promise.allSettled(
+      candidates.map(async ({ itemId }) => {
+        const item = await itemsRepository.get(itemId, { consistentRead: true });
+        if (!item) {
+          await campItemsRepository.delete(campId, itemId);
+        }
+      })
+    );
+    results.forEach((result, index) => {
+      if (result.status === "rejected") {
+        console.error(
+          `[campItems] 孤立レコードの削除に失敗しました: ${campId}/${candidates[index].itemId}`,
+          result.reason
+        );
+      }
+    });
+  }
+
   return {
     // 持ち物マスタのうち、キャンプの移動手段に対応する候補一覧を、
     // このキャンプでの使用中/積み込み状態とマージして返す。
@@ -32,6 +59,9 @@ export function createCampItemsService({
         itemsRepository.list(),
         campItemsRepository.listByCamp(campId),
       ]);
+      // 移動手段で絞り込む前のallItemsと比較する。移動手段が合わないだけの
+      // 持ち物は、移動手段を戻したときに復活させるため残す。
+      await deleteOrphanCampItems(campId, campItems, allItems);
       const campItemByItemId = new Map(
         campItems.map((campItem) => [campItem.itemId, campItem])
       );
@@ -132,9 +162,15 @@ export function createCampItemsService({
     },
 
     async setPacked(campId, itemId, packed, userId) {
-      const camp = await campsRepository.get(campId);
+      const [camp, item] = await Promise.all([
+        campsRepository.get(campId),
+        itemsRepository.get(itemId),
+      ]);
       if (!camp) {
         throw new NotFoundError(`camp not found: ${campId}`);
+      }
+      if (!item) {
+        throw new NotFoundError(`item not found: ${itemId}`);
       }
       await assertCampMember(camp, userId, campMembersRepository);
       // 属性単位の条件付き更新（issue #573）。「今回使う」から外された
@@ -161,9 +197,15 @@ export function createCampItemsService({
     // nullを渡すと未割り当てに戻す。割り当て先は、そのキャンプの所有者か
     // 参加者でなければならない（issue #565。任意の文字列を担当者にしない）。
     async setAssignee(campId, itemId, assignedUserId, userId) {
-      const camp = await campsRepository.get(campId);
+      const [camp, item] = await Promise.all([
+        campsRepository.get(campId),
+        itemsRepository.get(itemId),
+      ]);
       if (!camp) {
         throw new NotFoundError(`camp not found: ${campId}`);
+      }
+      if (!item) {
+        throw new NotFoundError(`item not found: ${itemId}`);
       }
       await assertCampMember(camp, userId, campMembersRepository);
       if (
