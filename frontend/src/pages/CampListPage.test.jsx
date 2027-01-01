@@ -58,20 +58,47 @@ describe("CampListPage", () => {
     expect(screen.getByText("冬キャンプ（バイク）")).toBeInTheDocument();
   });
 
-  it("フォーム送信でキャンプを作成し、一覧を再取得する", async () => {
+  it("キャンプを作成すると、一覧を再取得せず応答を一覧へ追加する（issue #570）", async () => {
     const user = userEvent.setup();
-    api.createCamp.mockResolvedValue({ campId: "2", name: "冬キャンプ" });
+    api.createCamp.mockResolvedValue({ campId: "2", name: "冬キャンプ", vehicleType: "car" });
     renderPage();
     await screen.findByText("夏キャンプ（車）");
 
     await user.type(screen.getByPlaceholderText("キャンプ名"), "冬キャンプ");
     await user.click(screen.getByRole("button", { name: "キャンプを作成" }));
 
-    await waitFor(() => {
-      expect(api.createCamp).toHaveBeenCalledWith(
-        expect.objectContaining({ name: "冬キャンプ", vehicleType: "car" })
-      );
-    });
+    expect(await screen.findByText("冬キャンプ（車）")).toBeInTheDocument();
+    expect(screen.getByText("夏キャンプ（車）")).toBeInTheDocument();
+    expect(api.createCamp).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "冬キャンプ", vehicleType: "car" })
+    );
+    expect(api.listCamps).toHaveBeenCalledTimes(1);
+  });
+
+  it("初回の取得が終わる前の作成は、一覧を取得し直す（issue #570）", async () => {
+    const user = userEvent.setup();
+    api.listCamps.mockReturnValueOnce(new Promise(() => {}));
+    api.createCamp.mockResolvedValue({ campId: "2", name: "冬キャンプ", vehicleType: "car" });
+    renderPage();
+
+    await user.type(screen.getByPlaceholderText("キャンプ名"), "冬キャンプ");
+    await user.click(screen.getByRole("button", { name: "キャンプを作成" }));
+
+    expect(await screen.findByText("夏キャンプ（車）")).toBeInTheDocument();
+    expect(api.listCamps).toHaveBeenCalledTimes(2);
+  });
+
+  it("初回の取得に失敗した後の作成は、一覧を取得し直す（issue #570）", async () => {
+    const user = userEvent.setup();
+    api.listCamps.mockRejectedValueOnce(new Error("取得失敗"));
+    api.createCamp.mockResolvedValue({ campId: "2", name: "冬キャンプ", vehicleType: "car" });
+    renderPage();
+    await screen.findByRole("alert");
+
+    await user.type(screen.getByPlaceholderText("キャンプ名"), "冬キャンプ");
+    await user.click(screen.getByRole("button", { name: "キャンプを作成" }));
+
+    expect(await screen.findByText("夏キャンプ（車）")).toBeInTheDocument();
     expect(api.listCamps).toHaveBeenCalledTimes(2);
   });
 
@@ -87,8 +114,10 @@ describe("CampListPage", () => {
     await user.click(screen.getByRole("button", { name: "削除する" }));
 
     await waitFor(() => {
-      expect(api.deleteCamp).toHaveBeenCalledWith("1");
+      expect(screen.queryByText("夏キャンプ（車）")).not.toBeInTheDocument();
     });
+    expect(api.deleteCamp).toHaveBeenCalledWith("1");
+    expect(api.listCamps).toHaveBeenCalledTimes(1);
   });
 
   it("削除の確認でキャンセルすると削除しない", async () => {
@@ -103,9 +132,14 @@ describe("CampListPage", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
-  it("編集ボタンでフォームに切り替わり、保存でupdateCampを呼ぶ", async () => {
+  it("編集ボタンでフォームに切り替わり、保存すると再取得せず応答で置き換える", async () => {
     const user = userEvent.setup();
-    api.updateCamp.mockResolvedValue({});
+    api.updateCamp.mockResolvedValue({
+      campId: "1",
+      name: "夏キャンプ改（保存後）",
+      vehicleType: "car",
+      date: "2026-08-01",
+    });
     renderPage();
     await screen.findByText("夏キャンプ（車）");
 
@@ -117,12 +151,12 @@ describe("CampListPage", () => {
     await user.type(nameInput, "夏キャンプ改");
     await user.click(screen.getByRole("button", { name: "保存" }));
 
-    await waitFor(() => {
-      expect(api.updateCamp).toHaveBeenCalledWith("1", {
-        name: "夏キャンプ改",
-        date: "2026-08-01",
-        vehicleType: "car",
-      });
+    expect(await screen.findByText("夏キャンプ改（保存後）（車）")).toBeInTheDocument();
+    expect(api.updateCamp).toHaveBeenCalledWith("1", {
+      name: "夏キャンプ改",
+      date: "2026-08-01",
+      vehicleType: "car",
     });
+    expect(api.listCamps).toHaveBeenCalledTimes(1);
   });
 });

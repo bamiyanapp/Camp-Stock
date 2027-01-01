@@ -5,17 +5,7 @@ import { toUserMessage } from "../api/errorMessages.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import BackLink from "../components/BackLink.jsx";
 import { useAutoRefresh } from "../hooks/useAutoRefresh.js";
-
-function groupByCategory(items) {
-  const groups = new Map();
-  for (const item of items) {
-    if (!groups.has(item.category)) {
-      groups.set(item.category, []);
-    }
-    groups.get(item.category).push(item);
-  }
-  return [...groups.entries()];
-}
+import { groupByCategory } from "./groupByCategory.js";
 
 export default function CampItemSelectionPage() {
   const { campId } = useParams();
