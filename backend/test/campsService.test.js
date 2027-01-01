@@ -64,7 +64,7 @@ describe("campsService", () => {
   it("remove: キャンプを削除する", async () => {
     const created = await service.create({ name: "夏キャンプ", vehicleType: "car" });
     await service.remove(created.campId);
-    expect(await service.list()).toEqual([]);
+    expect(await repository.get(created.campId)).toBeNull();
   });
 
   it("create: ownerUserIdを記録する", async () => {
@@ -82,6 +82,23 @@ describe("campsService", () => {
     const list = await service.list("user-1");
     expect(list).toHaveLength(1);
     expect(list[0].name).toBe("user1のキャンプ");
+  });
+
+  it("list: 所有と参加の両方に該当するキャンプは1件にまとめる", async () => {
+    const created = await service.create(
+      { name: "user1のキャンプ", vehicleType: "car" },
+      "user-1"
+    );
+    await campMembersRepository.put({ campId: created.campId, userId: "user-1" });
+
+    const list = await service.list("user-1");
+    expect(list.map((camp) => camp.campId)).toEqual([created.campId]);
+  });
+
+  it("list: userIdが無い場合は空配列を返す", async () => {
+    await service.create({ name: "所有者なしのキャンプ", vehicleType: "car" });
+
+    expect(await service.list()).toEqual([]);
   });
 
   it("get: 他ユーザーが所有するキャンプはForbiddenErrorを投げる", async () => {

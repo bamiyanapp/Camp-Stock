@@ -13,11 +13,11 @@ export function createCampMembersRepository(documentClient) {
   const tableName = TABLE_NAMES.campMembers;
 
   return {
-    // 招待トークンでの参加受付時、どのキャンプに既に参加済みかを横断的に
-    // 確認する必要があるためScanで全件取得する（既存のcampsRepository.list()と
-    // 同様の設計方針。アプリの想定規模ではテーブル全件Scanで十分）。
-    async list() {
-      return scanAll(documentClient, ScanCommand, { TableName: tableName });
+    // キャンプを横断して、本人の参加記録を集める。
+    // GSIを追加するまでの間は、全件Scanしてメモリ上で絞り込む（#563）。
+    async listByUser(userId) {
+      const members = await scanAll(documentClient, ScanCommand, { TableName: tableName });
+      return members.filter((member) => member.userId === userId);
     },
 
     async listByCamp(campId) {

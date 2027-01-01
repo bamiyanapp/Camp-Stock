@@ -28,8 +28,15 @@ export function createInMemoryItemsRepository(initialItems = []) {
 export function createInMemoryCampsRepository(initialCamps = []) {
   const camps = new Map(initialCamps.map((camp) => [camp.campId, camp]));
   return {
-    async list() {
-      return [...camps.values()];
+    async listByOwner(ownerUserId) {
+      return [...camps.values()].filter((camp) => camp.ownerUserId === ownerUserId);
+    },
+    async findByInviteToken(inviteToken) {
+      if (!inviteToken) return null;
+      return [...camps.values()].find((camp) => camp.inviteToken === inviteToken) || null;
+    },
+    async getMany(campIds) {
+      return [...camps.values()].filter((camp) => campIds.includes(camp.campId));
     },
     async get(campId) {
       return camps.get(campId) || null;
@@ -50,8 +57,8 @@ export function createInMemoryCampMembersRepository(initialMembers = []) {
     initialMembers.map((member) => [key(member.campId, member.userId), member])
   );
   return {
-    async list() {
-      return [...members.values()];
+    async listByUser(userId) {
+      return [...members.values()].filter((m) => m.userId === userId);
     },
     async listByCamp(campId) {
       return [...members.values()].filter((m) => m.campId === campId);

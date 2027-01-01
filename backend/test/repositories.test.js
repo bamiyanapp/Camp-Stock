@@ -93,18 +93,61 @@ describe("repositories 一覧取得のページング（issue #563）", () => {
     };
   }
 
-  it("campsRepository.listはLastEvaluatedKeyを辿って全件返す", async () => {
+  const loadCamps = async (client) => {
     const { createCampsRepository } = await import(
       "../src/repositories/campsRepository.js"
     );
-    const client = pagingClient([
-      { Items: [{ campId: "c1" }], LastEvaluatedKey: { campId: "c1" } },
-      { Items: [{ campId: "c2" }] },
-    ]);
-    const result = await createCampsRepository(client).list();
-    expect(result.map((c) => c.campId)).toEqual(["c1", "c2"]);
+    return createCampsRepository(client);
+  };
+
+  const campPages = () => [
+    {
+      Items: [{ campId: "c1", ownerUserId: "u1", inviteToken: "t1" }],
+      LastEvaluatedKey: { campId: "c1" },
+    },
+    {
+      Items: [
+        { campId: "c2", ownerUserId: "u2", inviteToken: "t2" },
+        { campId: "c3", ownerUserId: "u1" },
+      ],
+    },
+  ];
+
+  it("campsRepository.listByOwnerは全ページから所有者のキャンプだけを返す", async () => {
+    const client = pagingClient(campPages());
+    const result = await (await loadCamps(client)).listByOwner("u1");
+    expect(result.map((c) => c.campId)).toEqual(["c1", "c3"]);
     expect(client.sent[0].ExclusiveStartKey).toBeUndefined();
     expect(client.sent[1].ExclusiveStartKey).toEqual({ campId: "c1" });
+  });
+
+  it("campsRepository.findByInviteTokenは2ページ目のキャンプも見つける", async () => {
+    const client = pagingClient(campPages());
+    const camp = await (await loadCamps(client)).findByInviteToken("t2");
+    expect(camp.campId).toBe("c2");
+  });
+
+  it("campsRepository.findByInviteTokenは該当が無ければnullを返す", async () => {
+    const client = pagingClient(campPages());
+    await expect((await loadCamps(client)).findByInviteToken("none")).resolves.toBeNull();
+  });
+
+  it("campsRepository.findByInviteTokenは空のトークンでトークン未発行のキャンプを返さない", async () => {
+    const client = pagingClient(campPages());
+    await expect((await loadCamps(client)).findByInviteToken(undefined)).resolves.toBeNull();
+    expect(client.sent).toHaveLength(0);
+  });
+
+  it("campsRepository.getManyは全ページから指定したキャンプだけを返す", async () => {
+    const client = pagingClient(campPages());
+    const result = await (await loadCamps(client)).getMany(["c3", "c1", "missing"]);
+    expect(result.map((c) => c.campId)).toEqual(["c1", "c3"]);
+  });
+
+  it("campsRepository.getManyは空の指定ならDynamoDBを読まない", async () => {
+    const client = pagingClient(campPages());
+    await expect((await loadCamps(client)).getMany([])).resolves.toEqual([]);
+    expect(client.sent).toHaveLength(0);
   });
 
   it("itemsRepository.listは空ページを挟んでも最後まで辿る", async () => {
@@ -134,16 +177,16 @@ describe("repositories 一覧取得のページング（issue #563）", () => {
     });
   });
 
-  it("campMembersRepository.listとlistByCampはページングで全件返す", async () => {
+  it("campMembersRepository.listByUserとlistByCampはページングで全件返す", async () => {
     const { createCampMembersRepository } = await import(
       "../src/repositories/campMembersRepository.js"
     );
     const scanClient = pagingClient([
       { Items: [{ campId: "c1", userId: "u1" }], LastEvaluatedKey: { campId: "c1", userId: "u1" } },
-      { Items: [{ campId: "c1", userId: "u2" }] },
+      { Items: [{ campId: "c2", userId: "u2" }, { campId: "c3", userId: "u1" }] },
     ]);
-    const members = await createCampMembersRepository(scanClient).list();
-    expect(members.map((m) => m.userId)).toEqual(["u1", "u2"]);
+    const memberships = await createCampMembersRepository(scanClient).listByUser("u1");
+    expect(memberships.map((m) => m.campId)).toEqual(["c1", "c3"]);
 
     const queryClient = pagingClient([
       { Items: [{ campId: "c1", userId: "u1" }], LastEvaluatedKey: { campId: "c1", userId: "u1" } },
