@@ -48,10 +48,13 @@ Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケ
 
 登録はスマートフォンのブラウザでできる。
 
-1. `.github/pending-workflow-patches/572.patch`を適用したPRを、mainへマージする。適用するまで、登録した値はデプロイに渡らない
-2. アプリ右上のアカウントメニューを開き、「ユーザーID」の値をコピーする
-3. GitHubのSettings → Secrets and variables → Actionsで、`ITEMS_ADMIN_USER_IDS`を登録する。複数人はカンマで区切る
-4. 次のCDで反映される。反映後に一度ログアウトしてログインし直すと、画面の表示も切り替わる
+1. アプリ右上のアカウントメニューを開き、「ユーザーID」の値をコピーする
+2. GitHubのSettings → Secrets and variables → Actionsで、`ITEMS_ADMIN_USER_IDS`を登録する。複数人はカンマで区切る
+3. `.github/pending-workflow-patches/572.patch`を適用したPRを、mainへマージする。適用するまで、登録した値はデプロイに渡らない
+4. CDで反映される。反映後に一度ログアウトしてログインし直すと、画面の表示も切り替わる
+
+CDがデプロイするのは、リリースを伴うマージのときだけである。
+手順3のPRは`fix:`のコミットにする。
 
 APIの権限チェックは、ログインし直さなくても反映後すぐに有効になる。
 管理者を変えるときは、`ITEMS_ADMIN_USER_IDS`の値を書き換える。
