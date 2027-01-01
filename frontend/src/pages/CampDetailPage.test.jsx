@@ -423,6 +423,37 @@ describe("CampDetailPage", () => {
       expect(screen.queryByRole("button", { name: "このキャンプから退出" })).not.toBeInTheDocument();
     });
 
+    it("外した後は再取得せず、参加者と担当者の表示を消す（issue #570）", async () => {
+      const user = userEvent.setup();
+      setSessionCookie({ sub: "owner-sub", name: "オーナー" });
+      api.listCampMembers.mockResolvedValue(members);
+      api.listCampItems.mockResolvedValue([
+        {
+          itemId: "item-2",
+          name: "さいふ",
+          category: "携帯品",
+          used: true,
+          packed: false,
+          assignedUserId: "member-sub",
+        },
+      ]);
+      api.removeCampMember.mockResolvedValue(null);
+      renderPage();
+      const walletRow = (await screen.findByText("さいふ")).closest("li");
+      expect(walletRow).toHaveTextContent("参加者");
+
+      await user.click(screen.getByRole("button", { name: "参加者を外す" }));
+      await user.click(screen.getByRole("button", { name: "外す" }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "参加者を外す" })).not.toBeInTheDocument()
+      );
+      expect(screen.getByText("さいふ").closest("li")).not.toHaveTextContent("参加者");
+      expect(screen.getByText("オーナー（作成者）")).toBeInTheDocument();
+      expect(api.listCampMembers).toHaveBeenCalledTimes(1);
+      expect(api.listCampItems).toHaveBeenCalledTimes(1);
+    });
+
     it("参加者本人には退出ボタンが出て、確認後にAPIを呼ぶ", async () => {
       const user = userEvent.setup();
       setSessionCookie({ sub: "member-sub", name: "参加者" });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client.js";
 import { toUserMessage } from "../api/errorMessages.js";
@@ -21,12 +21,19 @@ export default function CampListPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [searchText, setSearchText] = useState("");
 
+  // 一覧を一度も取得できていない間（取得中・失敗後）は、操作の応答だけでは一覧を組み立てられない。
+  const loadedRef = useRef(false);
+
+  // 初回表示と、取得に失敗した後の再試行にだけ使う（issue #570）。
   function reload() {
     setError(null);
     setLoading(true);
     api
       .listCamps()
-      .then(setCamps)
+      .then((result) => {
+        loadedRef.current = true;
+        setCamps(result);
+      })
       .catch((err) => setError(toUserMessage(err)))
       .finally(() => setLoading(false));
   }
@@ -37,10 +44,14 @@ export default function CampListPage() {
     setError(null);
     event.preventDefault();
     try {
-      await api.createCamp({ name, date: date || null, vehicleType });
+      const created = await api.createCamp({ name, date: date || null, vehicleType });
       setName("");
       setDate("");
-      reload();
+      if (loadedRef.current) {
+        setCamps((prev) => [...prev, created]);
+      } else {
+        reload();
+      }
     } catch (err) {
       setError(toUserMessage(err));
     }
@@ -52,7 +63,7 @@ export default function CampListPage() {
     setError(null);
     try {
       await api.deleteCamp(campId);
-      reload();
+      setCamps((prev) => prev.filter((camp) => camp.campId !== campId));
     } catch (err) {
       setError(toUserMessage(err));
     }
@@ -73,13 +84,13 @@ export default function CampListPage() {
     setError(null);
     event.preventDefault();
     try {
-      await api.updateCamp(campId, {
+      const updated = await api.updateCamp(campId, {
         name: editName,
         date: editDate || null,
         vehicleType: editVehicleType,
       });
       setEditingCampId(null);
-      reload();
+      setCamps((prev) => prev.map((camp) => (camp.campId === campId ? updated : camp)));
     } catch (err) {
       setError(toUserMessage(err));
     }

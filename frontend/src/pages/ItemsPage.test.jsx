@@ -281,6 +281,90 @@ describe("ItemsPage", () => {
     ).toBeInTheDocument();
   });
 
+  describe("操作後は一覧を再取得せず、応答で画面を更新する（issue #570）", () => {
+    const lantern = { itemId: "4", name: "ランタン", category: "灯り", vehicleType: "both" };
+
+    async function submitNewItem(user) {
+      await user.type(screen.getByPlaceholderText("品名"), "ランタン");
+      await user.type(screen.getByPlaceholderText("ジャンル（例: 調理、住、衣類）"), "灯り");
+      await user.click(screen.getByRole("button", { name: "持ち物を追加" }));
+    }
+
+    it("作成すると応答を一覧へ追加する", async () => {
+      const user = userEvent.setup();
+      api.createItem.mockResolvedValue(lantern);
+      render(<ItemsPage />);
+      await screen.findByText("テント");
+
+      await submitNewItem(user);
+
+      expect(await screen.findByText("ランタン")).toBeInTheDocument();
+      expect(screen.getByText("テント")).toBeInTheDocument();
+      expect(api.listItems).toHaveBeenCalledTimes(1);
+    });
+
+    it("更新すると該当の持ち物だけを応答で置き換える", async () => {
+      const user = userEvent.setup();
+      api.updateItem.mockResolvedValue({
+        itemId: "1",
+        name: "ティピーテント",
+        category: "住",
+        vehicleType: "car",
+      });
+      render(<ItemsPage />);
+      await screen.findByText("テント");
+
+      await user.click(screen.getByRole("button", { name: "テントを編集" }));
+      await user.click(screen.getByRole("button", { name: "保存" }));
+
+      expect(await screen.findByText("ティピーテント")).toBeInTheDocument();
+      expect(screen.queryByText("テント")).not.toBeInTheDocument();
+      expect(screen.getByText("さいふ")).toBeInTheDocument();
+      expect(api.listItems).toHaveBeenCalledTimes(1);
+    });
+
+    it("削除すると該当の持ち物を一覧から除く", async () => {
+      const user = userEvent.setup();
+      api.deleteItem.mockResolvedValue(null);
+      render(<ItemsPage />);
+      await screen.findByText("テント");
+
+      await user.click(screen.getByRole("button", { name: "テントを削除" }));
+      await user.click(screen.getByRole("button", { name: "削除する" }));
+
+      await waitFor(() => {
+        expect(screen.queryByText("テント")).not.toBeInTheDocument();
+      });
+      expect(screen.getByText("さいふ")).toBeInTheDocument();
+      expect(api.listItems).toHaveBeenCalledTimes(1);
+    });
+
+    it("初回の取得が終わる前の作成は、一覧を取得し直す", async () => {
+      const user = userEvent.setup();
+      api.listItems.mockReturnValueOnce(new Promise(() => {}));
+      api.createItem.mockResolvedValue(lantern);
+      render(<ItemsPage />);
+
+      await submitNewItem(user);
+
+      expect(await screen.findByText("テント")).toBeInTheDocument();
+      expect(api.listItems).toHaveBeenCalledTimes(2);
+    });
+
+    it("初回の取得に失敗した後の作成は、一覧を取得し直す", async () => {
+      const user = userEvent.setup();
+      api.listItems.mockRejectedValueOnce(new Error("取得失敗"));
+      api.createItem.mockResolvedValue(lantern);
+      render(<ItemsPage />);
+      await screen.findByRole("alert");
+
+      await submitNewItem(user);
+
+      expect(await screen.findByText("テント")).toBeInTheDocument();
+      expect(api.listItems).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe("持ち物の「既定で持っていく」実績（issue #221）", () => {
     it("一覧に既定で持っていくかどうかの状態が表示される", async () => {
       api.listItems.mockResolvedValue([

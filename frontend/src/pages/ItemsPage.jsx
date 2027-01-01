@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client.js";
 import { toUserMessage } from "../api/errorMessages.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
@@ -41,12 +41,19 @@ export default function ItemsPage() {
   const editCategory =
     editCategorySelection === NEW_CATEGORY_OPTION ? editNewCategory : editCategorySelection;
 
+  // 一覧を一度も取得できていない間（取得中・失敗後）は、操作の応答だけでは一覧を組み立てられない。
+  const loadedRef = useRef(false);
+
+  // 初回表示と、取得に失敗した後の再試行にだけ使う（issue #570）。
   function reload() {
     setError(null);
     setLoading(true);
     api
       .listItems()
-      .then(setItems)
+      .then((result) => {
+        loadedRef.current = true;
+        setItems(result);
+      })
       .catch((err) => setError(toUserMessage(err)))
       .finally(() => setLoading(false));
   }
@@ -57,14 +64,18 @@ export default function ItemsPage() {
     setError(null);
     event.preventDefault();
     try {
-      await api.createItem({ name, emoji, category, vehicleType, defaultUsedForCar, defaultUsedForBike });
+      const created = await api.createItem({ name, emoji, category, vehicleType, defaultUsedForCar, defaultUsedForBike });
       setName("");
       setEmoji("");
       setCategorySelection(NEW_CATEGORY_OPTION);
       setNewCategory("");
       setDefaultUsedForCar(true);
       setDefaultUsedForBike(true);
-      reload();
+      if (loadedRef.current) {
+        setItems((prev) => [...prev, created]);
+      } else {
+        reload();
+      }
     } catch (err) {
       setError(toUserMessage(err));
     }
@@ -76,7 +87,7 @@ export default function ItemsPage() {
     setError(null);
     try {
       await api.deleteItem(itemId);
-      reload();
+      setItems((prev) => prev.filter((item) => item.itemId !== itemId));
     } catch (err) {
       setError(toUserMessage(err));
     }
@@ -101,7 +112,7 @@ export default function ItemsPage() {
     setError(null);
     event.preventDefault();
     try {
-      await api.updateItem(item.itemId, {
+      const updated = await api.updateItem(item.itemId, {
         name: editName,
         emoji: editEmoji,
         category: editCategory,
@@ -112,7 +123,7 @@ export default function ItemsPage() {
         defaultUsedForBike: editDefaultUsedForBike,
       });
       setEditingItemId(null);
-      reload();
+      setItems((prev) => prev.map((current) => (current.itemId === item.itemId ? updated : current)));
     } catch (err) {
       setError(toUserMessage(err));
     }

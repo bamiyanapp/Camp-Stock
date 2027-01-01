@@ -9,20 +9,10 @@ import BackLink from "../components/BackLink.jsx";
 import { useAutoRefresh } from "../hooks/useAutoRefresh.js";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import CampMembers from "../components/CampMembers.jsx";
+import { groupByCategory } from "./groupByCategory.js";
 
 const VEHICLE_LABELS = { car: "車", bike: "バイク" };
 const PACKED_FILTER_LABELS = { unpacked: "未済", packed: "積み込み済み" };
-
-function groupByCategory(items) {
-  const groups = new Map();
-  for (const item of items) {
-    if (!groups.has(item.category)) {
-      groups.set(item.category, []);
-    }
-    groups.get(item.category).push(item);
-  }
-  return [...groups.entries()];
-}
 
 export default function CampDetailPage() {
   const { campId } = useParams();
@@ -102,11 +92,20 @@ export default function CampDetailPage() {
     const target = confirmRemoveMember;
     setConfirmRemoveMember(null);
     setError(null);
+    pendingUpdatesRef.current += 1;
     try {
       await api.removeCampMember(campId, target.userId);
-      reload();
+      setMembers((prev) => prev.filter((m) => m.userId !== target.userId));
+      // サーバーは外した参加者が担当の持ち物を未割り当てへ戻すため、画面も合わせる。
+      setItems((prev) =>
+        prev.map((item) =>
+          item.assignedUserId === target.userId ? { ...item, assignedUserId: null } : item
+        )
+      );
     } catch (err) {
       setError(toUserMessage(err));
+    } finally {
+      pendingUpdatesRef.current -= 1;
     }
   }
 
