@@ -56,6 +56,18 @@ Resources:
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      # スロットリング（issue #567）。超過分はLambdaの起動前にAPI Gatewayが429を返すため、
+      # Lambda・CloudWatch Logsのコストが発生しない。上限はIP単位ではなく全利用者で共有する。
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 40
+      # 認証不要の公開エンドポイントは、より低い上限にする。キーはルートキーと完全一致させる
+      # （ApiFunctionのEventsにあるルートと一致しないとデプロイが失敗する）。
+      # ErrorBoundaryの送信は失敗を無視するため、429になっても利用者への影響は無い。
+      RouteSettings:
+        "POST /report-client-error":
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 5
       CorsConfiguration:
         AllowOrigins:
           - !Sub "https://${FrontendDistribution.DomainName}"
@@ -184,6 +196,14 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /{proxy+}
             Method: ANY
+        # ルート単位のスロットリング（HttpApiのRouteSettings）を掛けるための専用ルート。
+        # HTTP APIはより具体的なルートを優先するため、上のプロキシルートと共存できる。
+        ReportClientErrorApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /report-client-error
+            Method: POST
 
   # 運用監視（サイレント障害検知、dev-standards docs/ops-monitoring-pattern.md、issue #497）。
   # ApiFunctionのエラー・スロットリングをCloudWatch Alarmで検知し、SNS経由でOpsAlertFunctionを
