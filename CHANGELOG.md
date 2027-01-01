@@ -1,3 +1,10 @@
+## [1.50.3](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.2...v1.50.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **backend:** キャンプ一覧と招待参加のrepositoryインターフェースを用途別に置き換える ([#563](https://github.com/bamiyanapp/Camp-Stock/issues/563)) ([#792](https://github.com/bamiyanapp/Camp-Stock/issues/792)) ([1ace67c](https://github.com/bamiyanapp/Camp-Stock/commit/1ace67c9986698c79c3d2f78b1044ddda1874b9c))
+
 ## [1.50.2](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.1...v1.50.2) (2027-01-01)
 
 
