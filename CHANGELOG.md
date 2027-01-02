@@ -1,3 +1,10 @@
+## [1.50.5](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.4...v1.50.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* **items:** 持ち物マスタの追加・編集・削除を管理者に限定する ([#572](https://github.com/bamiyanapp/Camp-Stock/issues/572)) ([#785](https://github.com/bamiyanapp/Camp-Stock/issues/785)) ([95da673](https://github.com/bamiyanapp/Camp-Stock/commit/95da673f20109bf6db326df3d4b17e069bc5f742))
+
 ## [1.50.4](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.3...v1.50.4) (2027-01-01)
 
 
