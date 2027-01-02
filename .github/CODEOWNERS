@@ -25,5 +25,6 @@
 /infra/ @bamiyanapp
 /backend/src/services/authService.js @bamiyanapp
 /backend/src/services/campAuthorization.js @bamiyanapp
+/backend/src/services/itemsAuthorization.js @bamiyanapp
 /backend/src/lib/googleAuth.js @bamiyanapp
 /frontend/src/auth/ @bamiyanapp

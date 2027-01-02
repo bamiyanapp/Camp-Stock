@@ -465,4 +465,16 @@ describe("ItemsPage", () => {
       });
     });
   });
+
+  it("編集権限が無い場合は、一覧だけを表示し追加・編集・削除のUIを出さない（issue #572）", async () => {
+    render(<ItemsPage canEdit={false} />);
+    expect(await screen.findByText("テント")).toBeInTheDocument();
+
+    expect(screen.queryByRole("button", { name: "持ち物を追加" })).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("品名")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "テントを編集" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "テントを削除" })).not.toBeInTheDocument();
+    expect(screen.getByText("追加・編集・削除は、管理者だけができます。")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "持ち物を検索" })).toBeInTheDocument();
+  });
 });

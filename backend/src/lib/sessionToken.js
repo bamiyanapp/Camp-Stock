@@ -7,8 +7,11 @@ import { UnauthorizedError } from "./errors.js";
 // 認証する（dev-standards docs/serverless-api-dynamodb-pattern.md
 // 「認証パターン（Cognitoを使わない）」参照）。
 export function signSessionToken(user, { secret, expiresInSeconds }) {
+  // isItemsAdminはフロントエンドの画面の出し分けにだけ使う。認可はAPIの
+  // 呼び出しのたびに管理者一覧で判定するため、検証時には復元しない（issue #572）。
+  const { email, name, picture, isItemsAdmin } = user;
   return jwt.sign(
-    { email: user.email, name: user.name, picture: user.picture },
+    { email, name, picture, isItemsAdmin },
     secret,
     { subject: user.userId, expiresIn: expiresInSeconds, algorithm: "HS256" }
   );

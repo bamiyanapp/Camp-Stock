@@ -12,7 +12,7 @@
 4. **やらないことリスト**: 予約・決済・天気予報などの外部連携は持たない。持ち物の購入支援も範囲外とする。
 5. **ご近所さんを探せ**: 利用者は本人と招待された参加者。開発は本人とAIエージェント、共通基盤はdev-standards。
 6. **解決案を描く**: React（Vite）のPWA + API Gateway（HTTP API）+ Lambda（Node.js）+ DynamoDB。IaCはAWS SAM（`infra/template.yaml`）。認証はGoogleログインと自社発行セッショントークン。
-7. **夜も眠れなくなる問題**: 共有の持ち物マスタを誰でも編集・削除できること（issue #572）、データ消失時の復旧（PITR有効化済み）、公開エンドポイントへの大量アクセスによる費用。
+7. **夜も眠れなくなる問題**: 管理者の登録前は共有の持ち物マスタを誰でも削除できること（issue #572）、データ消失時の復旧（PITR有効化済み）、公開エンドポイントへの大量アクセスによる費用。
 8. **期間を見極める**: 期限は設けず、キャンプのたびに使う道具として少しずつ改善する。
 9. **トレードオフスライダー**: 機能の多さより、スマホで片手でチェックできる速さと、データが消えないことを優先する。
 10. **何がどれだけ必要か**: 開発はAIエージェントとの対話で進める。インフラ費用はLambda・DynamoDBの従量課金の範囲に収める。
@@ -39,6 +39,27 @@ Googleアカウント（Google Identity Services）によるログインを必�
 
 Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケーション）を発行する。承認済みのJavaScript生成元にフロントエンドのURL（CloudFrontドメインなど）を登録しておく必要がある。
 
+### 持ち物マスタの管理者
+
+持ち物マスタの追加・編集・削除は、管理者として登録したGoogleアカウントだけに許可する（issue #572）。
+管理者以外の画面には、追加・編集・削除のUIを表示しない。
+「今回使う」の切り替えがマスタの既定値へ反映されるのも、管理者の操作だけである。
+管理者の一覧が未登録の間は、全員が管理者として扱われる。
+
+登録はスマートフォンのブラウザでできる。
+
+1. アプリ右上のアカウントメニューを開き、「ユーザーID」の値をコピーする
+2. GitHubのSettings → Secrets and variables → Actionsで、`ITEMS_ADMIN_USER_IDS`を登録する。複数人はカンマで区切る
+3. `.github/pending-workflow-patches/572.patch`を適用したPRを、mainへマージする。適用するまで、登録した値はデプロイに渡らない
+4. CDで反映される。反映後に一度ログアウトしてログインし直すと、画面の表示も切り替わる
+
+CDがデプロイするのは、リリースを伴うマージのときだけである。
+手順3のPRは`fix:`のコミットにする。
+
+APIの権限チェックは、ログインし直さなくても反映後すぐに有効になる。
+管理者を変えるときは、`ITEMS_ADMIN_USER_IDS`の値を書き換える。
+Secretを削除しても、デプロイ済みの値が引き継がれるため、制限は解除されない。
+
 ## PWA（ホーム画面追加）
 
 `frontend/public/manifest.json`と`index.html`の`apple-mobile-web-app-*` meta タグを使っている。これにより、iOS Safariでホーム画面に追加した際に正式なPWA（スタンドアロン表示）として認識されるようにしている。iOS Safariには、Intelligent Tracking Prevention（ITP）という機能がある。これは、JavaScriptから操作するストレージ（Cookie/localStorage）を、一定期間サイトへの直接アクセスがないと予告なく消去する。正式なPWAとして認識されることで、この影響が緩和される可能性がある（効果はApple側の非公開の内部動作に依存し保証はできない）。
@@ -61,7 +82,7 @@ Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケ
 
 ## データモデル
 
-- **持ち物マスタ（Items）**: 持ち物そのものの情報。車/バイクいずれで使えるかを持つ。認証済みユーザーであれば誰でも参照・編集できる共有データ。フィールド: `itemId` / `name` / `emoji`（一覧表示用の絵文字アイコン、任意） / `category` / `vehicleType`（`car` | `bike` | `both`）。ほかに`storageLocation`（保管場所）と`notes`（メモ）を持つ。`defaultUsedForCar` / `defaultUsedForBike`は、移動手段ごとの「今回使う」既定値である。`createdBy` / `updatedBy`は作成者・最終更新者のGoogleアカウントIDである
+- **持ち物マスタ（Items）**: 持ち物そのものの情報。車/バイクいずれで使えるかを持つ。認証済みユーザーであれば誰でも参照できる共有データ。追加・編集・削除は管理者だけができる（下の「持ち物マスタの管理者」参照）。フィールド: `itemId` / `name` / `emoji`（一覧表示用の絵文字アイコン、任意） / `category` / `vehicleType`（`car` | `bike` | `both`）。ほかに`storageLocation`（保管場所）と`notes`（メモ）を持つ。`defaultUsedForCar` / `defaultUsedForBike`は、移動手段ごとの「今回使う」既定値である。`createdBy` / `updatedBy`は作成者・最終更新者のGoogleアカウントIDである
 - **キャンプ（Camps）**: 個々のキャンプ。移動手段を1つ選ぶ。参照・持ち物の操作は所有者・参加者（後述のCampMembers）双方に許可し、キャンプ設定の編集・削除・招待リンクの再発行は所有者のみ許可する（それ以外は403）。フィールド: `campId` / `name` / `date` / `vehicleType`（`car` | `bike`）/ `ownerUserId`（作成者のGoogleアカウントID）。ほかに`ownerName` / `ownerEmail` / `ownerPicture`（作成者の表示用プロフィール） / `inviteToken`（招待リンクのトークン）を持つ
 - **キャンプの参加者（CampMembers）**: `campId` + `userId` をキーに、招待リンク経由でキャンプに参加したユーザー（所有者以外）を保持する。`name` / `email` / `picture`は参加時点のGoogleアカウントのプロフィールを保持する（別途Usersテーブルは持たない設計のため、その後の変更は反映されない）
 - **キャンプごとの持ち物状態（CampItems）**: `campId` + `itemId` をキーに、そのキャンプで「今回使う」と選択された持ち物の積み込み状態（`packed`）と担当者を保持する。担当者（`assignedUserId`、任意）はCampMembersの`userId`または所有者の`ownerUserId`を指す。レコードが存在すること自体が「使用中」を表す。担当者は「今回使う」状態の持ち物のみ設定でき、未割り当てには`null`を指定する。持ち物マスタから削除された持ち物のレコードは、持ち物候補の一覧取得時に削除する
@@ -73,9 +94,9 @@ Google Cloud ConsoleでOAuthクライアントID（種類: ウェブアプリケ
 | POST | `/auth/session` | Google IDトークンを検証し、セッショントークンを発行する（認証不要） |
 | POST | `/report-client-error` | フロントエンドの未捕捉例外を受け取り、ログへ残す（認証不要） |
 | GET | `/items` | 持ち物マスタ一覧 |
-| POST | `/items` | 持ち物マスタ作成 |
-| PUT | `/items/{itemId}` | 持ち物マスタ更新 |
-| DELETE | `/items/{itemId}` | 持ち物マスタ削除 |
+| POST | `/items` | 持ち物マスタ作成（管理者のみ、それ以外は403） |
+| PUT | `/items/{itemId}` | 持ち物マスタ更新（管理者のみ） |
+| DELETE | `/items/{itemId}` | 持ち物マスタ削除（管理者のみ） |
 | GET | `/camps` | キャンプ一覧 |
 | POST | `/camps` | キャンプ作成。移動手段が対応し、かつ既定で持っていく設定（`defaultUsedForCar` / `defaultUsedForBike`）がオフでない持ち物マスタを自動的に「今回使う」状態にする |
 | GET | `/camps/{campId}` | キャンプ取得（所有者・参加者のみ、それ以外は403） |
@@ -140,6 +161,7 @@ ITEMS_TABLE_NAME=camp-stock-items node seed/seed-items.js
 | `SESSION_SECRET` | セッショントークン（JWT）の署名鍵。必須であり、32文字以上のランダムな文字列にする。未登録または短すぎる場合はCDの検証で失敗する |
 | `OPS_ALERT_LINE_CHANNEL_ACCESS_TOKEN` | （任意）運用監視のLINE通知用チャネルアクセストークン。未登録の間は通知がスキップされる |
 | `OPS_ALERT_LINE_USER_ID` | （任意）運用監視のLINE通知先ユーザーID。未登録の間は通知がスキップされる |
+| `ITEMS_ADMIN_USER_IDS` | （任意）持ち物マスタの管理者のユーザーID（カンマ区切り）。未登録の間は全員が管理者になる |
 | `BOT_TOKEN` | （任意）semantic-releaseのバージョン更新コミット・タグpush、GitHub Release作成用 |
 
 IAMユーザーには、CloudFormation・Lambda・API Gateway・DynamoDB・S3・CloudFront・IAM（Lambda実行ロール作成用）への権限が必要。リージョンは`.github/workflows/cd.yml`の`AWS_REGION`（既定: `ap-northeast-1`）で変更できる。
@@ -174,7 +196,7 @@ workflowの変更は`.github/pending-workflow-patches/`にパッチで置いて�
 
 手動デプロイの手順の正は`.github/workflows/cd.yml`である。ここへコマンドを写すと、CD側の変更に追随できず食い違う。そのため、必須パラメータと注意点だけを示す。
 
-- SAMテンプレートの必須パラメータは`GoogleClientId`と`SessionSecret`である。`SessionSecret`には既定値が無いため、指定しないとデプロイが失敗する。`OpsAlertLineChannelAccessToken`と`OpsAlertLineUserId`は任意である
+- SAMテンプレートの必須パラメータは`GoogleClientId`と`SessionSecret`である。`SessionSecret`には既定値が無いため、指定しないとデプロイが失敗する。`OpsAlertLineChannelAccessToken`・`OpsAlertLineUserId`・`ItemsAdminUserIds`は任意である
 - フロントエンドのアップロードでは、`index.html`・`sw.js`・`sw-config.js`を長期キャッシュの対象から除外し、`no-cache`で配置する。除外しないと、PWAが新しいバージョンへ更新されなくなる
 - スタックの出力は`ApiEndpoint` / `FrontendBucketName` / `FrontendDistributionId` / `FrontendUrl`である
 

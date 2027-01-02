@@ -241,4 +241,28 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByText(/^更新日時: /)).toBeInTheDocument();
   });
+
+  it.each([
+    { claim: false, visible: false },
+    { claim: true, visible: true },
+    // 権限の情報を持たない発行済みトークンは、従来どおり表示する（書き込みの可否はAPIが判定する）
+    { claim: undefined, visible: true },
+  ])("isItemsAdmin=$claim の場合の持ち物マスタの追加UI（issue #572）", async ({ claim, visible }) => {
+    setSessionCookie(fakeIdToken({ sub: "user-1", name: "Test User", isItemsAdmin: claim }));
+    window.history.pushState({}, "", "/items");
+    try {
+      render(<App />);
+      await screen.findByText("条件に合う持ち物がありません。");
+      expect(screen.queryByRole("button", { name: "持ち物を追加" }) !== null).toBe(visible);
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
+  });
+
+  it("アカウントメニューに自分のユーザーIDを表示する（issue #572）", () => {
+    setSessionCookie(fakeIdToken({ sub: "123456789012345678901", name: "Test User" }));
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "アカウントメニュー" }));
+    expect(screen.getByText("123456789012345678901")).toBeInTheDocument();
+  });
 });

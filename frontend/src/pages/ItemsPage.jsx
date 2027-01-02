@@ -13,7 +13,8 @@ import {
   ItemFormFields,
 } from "./ItemsPage.parts.jsx";
 
-export default function ItemsPage() {
+// canEdit: 持ち物マスタの追加・編集・削除UIを表示するか（issue #572）。
+export default function ItemsPage({ canEdit = true }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -146,28 +147,32 @@ export default function ItemsPage() {
     <div>
       <ErrorMessage error={error} />
 
-      <form onSubmit={handleCreate} className="mb-8 flex flex-col gap-2">
-        <ItemFormFields
-          emoji={emoji}
-          onEmojiChange={setEmoji}
-          name={name}
-          onNameChange={setName}
-          uniqueCategories={uniqueCategories}
-          categorySelection={categorySelection}
-          onCategorySelectionChange={setCategorySelection}
-          newCategory={newCategory}
-          onNewCategoryChange={setNewCategory}
-          vehicleType={vehicleType}
-          onVehicleTypeChange={setVehicleType}
-          defaultUsedForCar={defaultUsedForCar}
-          defaultUsedForBike={defaultUsedForBike}
-          onChangeForCar={setDefaultUsedForCar}
-          onChangeForBike={setDefaultUsedForBike}
-        />
-        <button type="submit" className="btn btn-primary">
-          持ち物を追加
-        </button>
-      </form>
+      {canEdit ? (
+        <form onSubmit={handleCreate} className="mb-8 flex flex-col gap-2">
+          <ItemFormFields
+            emoji={emoji}
+            onEmojiChange={setEmoji}
+            name={name}
+            onNameChange={setName}
+            uniqueCategories={uniqueCategories}
+            categorySelection={categorySelection}
+            onCategorySelectionChange={setCategorySelection}
+            newCategory={newCategory}
+            onNewCategoryChange={setNewCategory}
+            vehicleType={vehicleType}
+            onVehicleTypeChange={setVehicleType}
+            defaultUsedForCar={defaultUsedForCar}
+            defaultUsedForBike={defaultUsedForBike}
+            onChangeForCar={setDefaultUsedForCar}
+            onChangeForBike={setDefaultUsedForBike}
+          />
+          <button type="submit" className="btn btn-primary">
+            持ち物を追加
+          </button>
+        </form>
+      ) : (
+        <p className="mb-4 text-sm opacity-70">追加・編集・削除は、管理者だけができます。</p>
+      )}
 
       <label className="mb-2 flex items-center gap-2">
         <span className="text-sm opacity-70">検索</span>
@@ -255,24 +260,26 @@ export default function ItemsPage() {
                   </span>
                   <DefaultUsedSummary item={item} />
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost"
-                    aria-label={`${item.name}を編集`}
-                    onClick={() => startEdit(item)}
-                  >
-                    編集
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost"
-                    aria-label={`${item.name}を削除`}
-                    onClick={() => setDeleteTarget(item)}
-                  >
-                    削除
-                  </button>
-                </div>
+                {canEdit && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost"
+                      aria-label={`${item.name}を編集`}
+                      onClick={() => startEdit(item)}
+                    >
+                      編集
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost"
+                      aria-label={`${item.name}を削除`}
+                      onClick={() => setDeleteTarget(item)}
+                    >
+                      削除
+                    </button>
+                  </div>
+                )}
               </li>
             )
           )}

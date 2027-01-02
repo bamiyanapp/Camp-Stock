@@ -6,6 +6,7 @@ import { createCampsService } from "../src/services/campsService.js";
 import { createCampItemsService } from "../src/services/campItemsService.js";
 import { createCampMembersService } from "../src/services/campMembersService.js";
 import { createCampCreationService } from "../src/services/campCreationService.js";
+import { createItemsAdminPolicy } from "../src/services/itemsAuthorization.js";
 import {
   createInMemoryItemsRepository,
   createInMemoryCampsRepository,
@@ -17,19 +18,20 @@ import {
 // HTTPリクエスト相当の入出力を検証するテスト。テストごとに新しい
 // repository/service一式を作る（キャンプの所有者・参加者分離を検証する
 // テストが複数あり、状態を共有すると相互に影響するため）。
-function setupRoutes({ authService } = {}) {
+function setupRoutes({ authService, isItemsAdmin } = {}) {
   const itemsRepository = createInMemoryItemsRepository();
   const campsRepository = createInMemoryCampsRepository();
   const campItemsRepository = createInMemoryCampItemsRepository();
   const campMembersRepository = createInMemoryCampMembersRepository();
 
-  const itemsService = createItemsService(itemsRepository);
+  const itemsService = createItemsService(itemsRepository, { isItemsAdmin });
   const campsService = createCampsService(campsRepository, campMembersRepository, campItemsRepository);
   const campItemsService = createCampItemsService({
     itemsRepository,
     campsRepository,
     campItemsRepository,
     campMembersRepository,
+    isItemsAdmin,
   });
   const campMembersService = createCampMembersService({
     campsRepository,
@@ -82,6 +84,40 @@ describe("routes", () => {
     });
     expect(created.body.createdBy).toBe("user-1");
     expect(created.body.updatedBy).toBe("user-1");
+  });
+
+  it("管理者一覧がある場合、非管理者はマスタを参照だけでき、書き込みは403になる（issue #572）", async () => {
+    let userId = "admin-1";
+    const router = createRouter(
+      setupRoutes({ isItemsAdmin: createItemsAdminPolicy("admin-1") }),
+      { authenticate: async () => ({ userId }) }
+    );
+    const input = { name: "テント", category: "住", vehicleType: "car" };
+    const created = await router.handleRequest({ method: "POST", path: "/items", body: input });
+    expect(created.statusCode).toBe(201);
+
+    userId = "guest-1";
+    const path = `/items/${created.body.itemId}`;
+    for (const request of [
+      { method: "POST", path: "/items", body: input },
+      { method: "PUT", path, body: { ...input, name: "書き換え" } },
+      { method: "DELETE", path },
+      // 存在しないIDでも、有無を教えずに403にする
+      { method: "DELETE", path: "/items/unknown" },
+    ]) {
+      const response = await router.handleRequest(request);
+      expect(response.statusCode).toBe(403);
+      expect(response.body.code).toBe("FORBIDDEN");
+    }
+    const listed = await router.handleRequest({ method: "GET", path: "/items" });
+    expect(listed.statusCode).toBe(200);
+    expect(listed.body.map((item) => item.name)).toEqual(["テント"]);
+
+    userId = "admin-1";
+    const updated = await router.handleRequest({ method: "PUT", path, body: { ...input, name: "新テント" } });
+    expect(updated.statusCode).toBe(200);
+    const deleted = await router.handleRequest({ method: "DELETE", path });
+    expect(deleted.statusCode).toBe(204);
   });
 
   it("PUT /items/{itemId} で持ち物マスタを更新する", async () => {

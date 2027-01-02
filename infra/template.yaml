@@ -31,6 +31,13 @@ Parameters:
     Description: 運用監視専用LINE Botの通知先ユーザーID。OpsAlertLineChannelAccessTokenと同様、既定値は空文字列
     NoEcho: true
     Default: ""
+  ItemsAdminUserIds:
+    Type: String
+    Description: >-
+      持ち物マスタを追加・編集・削除できるGoogleアカウントID（カンマ区切り）。
+      空文字列の間は全員に許可する（issue #572）
+    NoEcho: true
+    Default: ""
 
 Globals:
   Function:
@@ -168,6 +175,9 @@ Resources:
         LogGroup: !Ref ApiLogGroup
       CodeUri: ../backend
       Handler: src/handler.handler
+      Environment:
+        Variables:
+          ITEMS_ADMIN_USER_IDS: !Ref ItemsAdminUserIds
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref ItemsTable

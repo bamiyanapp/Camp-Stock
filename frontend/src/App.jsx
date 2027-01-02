@@ -72,6 +72,13 @@ function AccountMenu({ user, onLogout }) {
           />
           <ul className="menu dropdown-content absolute right-0 z-20 mt-2 w-56 rounded-box bg-base-200 p-2 shadow">
             <li className="menu-title">{user.name || user.email}</li>
+            {/* 管理者の登録に使うIDを、スマホで確認・コピーできるようにする（issue #572） */}
+            {user.sub && (
+              <li className="menu-title break-all font-normal">
+                ユーザーID
+                <span className="block select-all">{user.sub}</span>
+              </li>
+            )}
             <li>
               <ShareButton label="アプリを共有" getUrl={() => `${window.location.origin}/`} />
             </li>
@@ -114,7 +121,7 @@ function AppHeader() {
 }
 
 function AppContent() {
-  const { sessionToken } = useAuth();
+  const { sessionToken, user } = useAuth();
 
   if (!sessionToken) {
     return <LoginPage />;
@@ -128,7 +135,7 @@ function AppContent() {
         <Route path="/camps/:campId" element={<CampDetailPage />} />
         <Route path="/camps/:campId/select-items" element={<CampItemSelectionPage />} />
         <Route path="/join/:inviteToken" element={<CampJoinPage />} />
-        <Route path="/items" element={<ItemsPage />} />
+        <Route path="/items" element={<ItemsPage canEdit={user?.isItemsAdmin} />} />
         <Route
           path="*"
           element={

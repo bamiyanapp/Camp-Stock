@@ -1,0 +1,43 @@
+diff --git a/.github/workflows/cd.yml b/.github/workflows/cd.yml
+index 1e53b63..5ac03aa 100644
+--- a/.github/workflows/cd.yml
++++ b/.github/workflows/cd.yml
+@@ -110,7 +110,8 @@ jobs:
+       # 設計のため、Bot開設前でもAlarm・SNS・Lambda自体は作成できる）。ただしsam deployの
+       # --parameter-overridesは`Key=`（値が空文字列）のshorthand形式自体を拒否するため、
+       # 値が空の場合はパラメータを渡さずCloudFormation側のDefault: ""へフォールバックさせる
+-      # 必要がある（issue #506）。
++      # 必要がある（issue #506）。ITEMS_ADMIN_USER_IDS（持ち物マスタの管理者、issue #572）も
++      # 任意で、同じ方式で渡す。
+       - name: Deploy backend (SAM)
+         working-directory: infra
+         env:
+@@ -118,6 +119,7 @@ jobs:
+           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+           OPS_ALERT_LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.OPS_ALERT_LINE_CHANNEL_ACCESS_TOKEN }}
+           OPS_ALERT_LINE_USER_ID: ${{ secrets.OPS_ALERT_LINE_USER_ID }}
++          ITEMS_ADMIN_USER_IDS: ${{ secrets.ITEMS_ADMIN_USER_IDS }}
+         run: |
+           parameter_overrides=("GoogleClientId=${GOOGLE_CLIENT_ID}" "SessionSecret=${SESSION_SECRET}")
+           if [[ -n "$OPS_ALERT_LINE_CHANNEL_ACCESS_TOKEN" ]]; then
+@@ -126,6 +128,9 @@ jobs:
+           if [[ -n "$OPS_ALERT_LINE_USER_ID" ]]; then
+             parameter_overrides+=("OpsAlertLineUserId=${OPS_ALERT_LINE_USER_ID}")
+           fi
++          if [[ -n "$ITEMS_ADMIN_USER_IDS" ]]; then
++            parameter_overrides+=("ItemsAdminUserIds=${ITEMS_ADMIN_USER_IDS}")
++          fi
+           sam deploy \
+             --stack-name "$STACK_NAME" \
+             --resolve-s3 \
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index d907aa1..7bd1a18 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -93,5 +93,6 @@ jobs:
+       auto_merge_manual_review_paths: |
+         ^backend/src/services/campAuthorization\.js$
+         ^backend/src/lib/sessionToken\.js$
++        ^backend/src/services/itemsAuthorization\.js$
+     secrets:
+       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
