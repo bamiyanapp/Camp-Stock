@@ -1,3 +1,10 @@
+# [1.51.0](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.5...v1.51.0) (2027-01-02)
+
+
+### Features
+
+* **infra:** API Gatewayのスロットリングでエラー報告APIの呼び出し回数を制限する ([#567](https://github.com/bamiyanapp/Camp-Stock/issues/567)) ([b59f78c](https://github.com/bamiyanapp/Camp-Stock/commit/b59f78c79b4f326039509ef2d77b52af48dec89f))
+
 ## [1.50.5](https://github.com/bamiyanapp/Camp-Stock/compare/v1.50.4...v1.50.5) (2027-01-02)
 
 
