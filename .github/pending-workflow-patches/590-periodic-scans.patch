@@ -1,0 +1,60 @@
+diff --git a/.github/workflows/periodic-scans.yml b/.github/workflows/periodic-scans.yml
+new file mode 100644
+index 0000000..afe5b82
+--- /dev/null
++++ b/.github/workflows/periodic-scans.yml
+@@ -0,0 +1,54 @@
++name: Periodic Scans
++
++# issue #590。依存更新PRの有無に関わらず動く定期スキャン（dev-standardsの再利用workflow）。
++# 検知結果は、固定タイトルのイシューへ反映される。手動でも実行できる。
++# 頻度の根拠: dev-standards/docs/ci-cd/cicd-security/dependency-risk-judgment-periodic-scans/README.md
++on:
++  schedule:
++    # cronはUTC。毎日（日本時間の6:17）
++    - cron: "17 21 * * *"
++    # 毎週（日本時間の火曜6:47）
++    - cron: "47 21 * * 1"
++  workflow_dispatch: {}
++
++permissions:
++  contents: read
++
++jobs:
++  dependency-full-scan:
++    name: "依存フル脆弱性スキャン"
++    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 21 * * *'
++    # MTTR台帳（docs/generated/）のコミットに、contentsとpull-requestsの書き込みが要る
++    permissions:
++      contents: write
++      issues: write
++      pull-requests: write
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-full-scan.yml@v2.312.4
++    with:
++      lockfile_path: |
++        package-lock.json
++        backend/package-lock.json
++        frontend/package-lock.json
++    secrets:
++      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
++
++  dependency-deprecation-scan:
++    name: "依存deprecatedスキャン"
++    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '47 21 * * 1'
++    permissions:
++      contents: read
++      issues: write
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-deprecation-scan.yml@v2.312.4
++    with:
++      lockfile_path: |
++        package-lock.json
++        backend/package-lock.json
++        frontend/package-lock.json
++
++  secret-full-scan:
++    name: "シークレット遡及スキャン"
++    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '47 21 * * 1'
++    permissions:
++      contents: read
++      issues: write
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-secret-full-scan.yml@v2.312.4
